@@ -1,13 +1,13 @@
 # Seguridad de WebAPP dTS: operación y mejoras
 
-**Actualizado:** 2 de noviembre de 2026.  
+**Actualizado:** 27 de noviembre de 2026.
 **Ámbito:** aplicación, Supabase autohospedado, n8n, Business Central y Microsoft 365.
 
 Este documento reúne los cambios y decisiones comunicados durante la revisión de seguridad. El estado de producción se basa en las comprobaciones descritas y en las pruebas confirmadas por el administrador; debe volver a verificarse antes de introducir cambios. No guardar contraseñas, claves, tokens ni copias de credenciales en este documento.
 
 ## 1. Principios de trabajo
 
-- Las tablas alimentadas desde Business Central (BC) son de **solo lectura para la aplicación**. No modificar sus datos, estructura, permisos ni triggers sin una autorización concreta; n8n debe conservar las escrituras necesarias para sincronizarlas.
+- Los campos alimentados desde Business Central (BC) son de **solo lectura para la aplicación**. `contacts` contiene también columnas propias de la app que el usuario confirmó como editables; preservar esas funcionalidades. No modificar datos de BC, estructura, permisos ni triggers de tablas sincronizadas sin autorización concreta; n8n debe conservar las escrituras necesarias para sincronizarlas.
 - Los datos propios del CRM se gestionan en sus tablas independientes. Los permisos por vista y rol se administran desde la aplicación; la restricción de cartera comercial debe comprobarse también en el servidor.
 - La autenticación y los permisos de PostgreSQL, las políticas RLS de Supabase y los permisos de la aplicación son capas distintas. Estar autenticado no implica que deba poderse escribir en todas las tablas.
 - Antes de cambiar permisos, integraciones o configuración de producción: identificar dependencias, preparar recuperación, ensayar cuando sea posible y validar con las cuentas y flujos afectados. No desplegar ni hacer push sin instrucción expresa.
@@ -15,9 +15,9 @@ Este documento reúne los cambios y decisiones comunicados durante la revisión 
 
 ## 2. Infraestructura y red
 
-Supabase funciona en Docker mediante Dokploy en el VPS. Se creó la red overlay `dts-supabase-private`, a la que se añadieron Supavisor, n8n y el backend, conservando además sus redes anteriores. Las conexiones PostgreSQL del backend y de la credencial principal de n8n usan el nombre interno `supavisor`.
+Supabase funciona en Docker mediante Dokploy en el VPS. Tras la migración a PostgreSQL 17, el Supavisor nuevo usa el alias `supavisor-v2` en la red `dts-supabase-v2-private`; la base de aplicación es `dts_produccion`. El backend y n8n usan la red privada. Las redes anteriores se conservan mientras se revisan sus dependencias.
 
-Los puertos del pooler 5432 y 6543 se publicaron únicamente en `127.0.0.1` del servidor. Una prueba desde el ordenador del administrador confirmó que ambos puertos dejaron de ser accesibles mediante la dirección pública; no es una prueba desde todos los orígenes posibles. La aplicación y los flujos se verificaron después del cambio. La API de Supabase continúa usando HTTPS.
+El 27/11/2026 el usuario desplegó una publicación del nuevo Supavisor `127.0.0.1:5432:5432` desde Dokploy. `docker ps` y `ss` mostraron Supavisor sano y escucha solo en loopback; 6543 no aparecía publicado. La API de Supabase continúa usando HTTPS. No consta una nueva prueba externa de puertos tras este despliegue.
 
 Para desarrollo local se utiliza un **túnel SSH** hacia el puerto local de PostgreSQL del VPS. La conexión local de la aplicación usa el extremo del túnel; debe mantenerse abierta la sesión SSH mientras se utilice. No publicar de nuevo los puertos de base de datos en todas las interfaces para resolver un problema de conexión.
 
@@ -25,7 +25,9 @@ En Windows, `npm run dev:https` abre el túnel automáticamente antes de iniciar
 
 La red privada limita la exposición pública, pero no se ha acreditado que su tráfico interno esté cifrado. El túnel SSH protege el trayecto entre el equipo y el VPS. Revisar la configuración de TLS y autenticación de cada conexión antes de afirmar que está cifrada extremo a extremo.
 
-La configuración de redes de Dokploy para el backend debe conservar tanto `dokploy-network` como `dts-supabase-private`. Una modificación de la lista puede sustituir redes existentes: comprobar la configuración efectiva tras cada despliegue. n8n quedó fijado a la imagen existente 2.29.10 por digest durante esta intervención; planificar y probar por separado sus futuras actualizaciones.
+Una modificación de redes en Dokploy puede sustituir redes existentes: comprobar la configuración efectiva tras cada despliegue y no retirar redes sin inventariar sus consumidores. Consultar el estado de la migración antes de actualizar imágenes o recrear servicios.
+
+El usuario confirmó el 27/11/2026 que la aplicación local vuelve a conectarse y muestra datos de la base real. El backend local utiliza `backend/.env`, puerto local 15432 y la base `dts_produccion`. No se han comprobado los permisos efectivos de la cuenta local ni todas las funciones de escritura. Las modificaciones de la app local afectan a producción. El proyecto para aislar el desarrollo queda recogido en [Supabase local para desarrollo](propuestas/2026-11-27-supabase-local-desarrollo.md).
 
 ## 3. Certificados TLS de la aplicación
 
