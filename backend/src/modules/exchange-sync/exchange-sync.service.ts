@@ -229,7 +229,7 @@ export class ExchangeSyncService {
 
       // Categoría oficial de Outlook para colorear el evento:
       // 'dTS CRM - Completado' (preset4 - Verde) si está terminada; 'dTS CRM' (preset7 - Azul) si está abierta
-      const categories = isCompleted ? ['dTS CRM - Completado'] : ['dTS CRM'];
+      const categories = isCompleted && !isTeams ? ['dTS CRM - Completado'] : ['dTS CRM'];
 
       let locationDisplay = isTeams ? 'sala Teams' : activity.location || '';
       if ((activity.type === 'VISITA' || activity.type === 'EVENT') && !locationDisplay && activity.customer) {
@@ -655,7 +655,7 @@ export class ExchangeSyncService {
               const expectedCategory = completed ? 'dTS CRM - Completado' : 'dTS CRM';
               const crmManaged = (ev.categories || []).some((name: string) => name === 'dTS CRM' || name === 'dTS CRM - Completado')
                 || /^\[(?:✓\s*)?dTS CRM/i.test(ev.subject || '');
-              const categoryMismatch = crmManaged && !(ev.categories || []).includes(expectedCategory);
+              const categoryMismatch = existingActivity.type !== 'VIDEOLLAMADA' && crmManaged && !(ev.categories || []).includes(expectedCategory);
               // Limpiar prefijo dTS del título si viene modificado desde Outlook
               let cleanTitle = existingActivity.title;
               if (ev.subject) {

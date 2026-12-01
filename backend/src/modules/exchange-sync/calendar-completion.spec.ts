@@ -41,6 +41,24 @@ describe('Conclusiones y categoría verde del calendario', () => {
     expect(graph.createCalendarEvent).not.toHaveBeenCalled();
   });
 
+  it.each([{ conclusions: 'Acuerdo privado' }, { isCompleted: true }, { isCompleted: false }])('guarda el cierre de Teams exclusivamente en el CRM: %o', async payload => {
+    const { db, graph, sync, set, read } = fixture();
+    set({ type: 'VIDEOLLAMADA', location: null, is_completed: payload.isCompleted === false });
+    graph.getCalendarEventsDelta.mockResolvedValue({ events: [{ id: 'event', categories: ['dTS CRM'], attendees: [
+      { emailAddress: { address: 'aceptado@example.test' }, status: { response: 'accepted' } },
+      { emailAddress: { address: 'pendiente@example.test' }, status: { response: 'notResponded' } },
+      { emailAddress: { address: 'rechazado@example.test' }, status: { response: 'declined' } },
+    ] }] });
+    await new CrmActivitiesService(db, sync, {} as any).update('activity', { ...payload, location: 'sala Teams' });
+    expect(read()).toMatchObject({ is_completed: payload.isCompleted !== false, exchange_sync_status: 'synced' });
+    expect(graph.getCalendarEventsDelta).not.toHaveBeenCalled();
+    await sync.syncOutlookToCrm('user');
+    expect(read().exchange_sync_status).toBe('synced');
+    expect(graph.updateCalendarCategoryOnly).not.toHaveBeenCalled();
+    expect(graph.updateCalendarEvent).not.toHaveBeenCalled();
+    expect(graph.createCalendarEvent).not.toHaveBeenCalled();
+  });
+
   it('envía a Graph exclusivamente la categoría y conserva las categorías personales', async () => {
     const originalFetch = global.fetch;
     try {
@@ -55,17 +73,17 @@ describe('Conclusiones y categoría verde del calendario', () => {
     } finally { global.fetch = originalFetch; }
   });
 
-  it('impide cambiar la convocatoria y cerrar la visita en la misma operación', async () => {
+  it.each(['VISITA', 'VIDEOLLAMADA'])('impide editar la convocatoria y cerrar %s en la misma operación', async type => {
     const { db, graph, sync, set } = fixture();
-    set({ type: 'VISITA' });
+    set({ type });
     await expect(new CrmActivitiesService(db, sync, {} as any).update('activity', { title: 'Nueva convocatoria', conclusions: 'Privado' })).rejects.toThrow('operaciones separadas');
     expect(db.crm_activities.update).not.toHaveBeenCalled();
     expect(graph.updateCalendarEvent).not.toHaveBeenCalled();
   });
 
-  it('sincroniza un cambio deliberado de la convocatoria sin cierre', async () => {
+  it.each(['VISITA', 'VIDEOLLAMADA'])('sincroniza un cambio deliberado de la convocatoria de %s', async type => {
     const { db, graph, sync, set } = fixture();
-    set({ type: 'VISITA' });
+    set({ type });
     await new CrmActivitiesService(db, sync, {} as any).update('activity', { title: 'Nueva convocatoria' });
     await sync.syncActivityToOutlook('activity');
     expect(graph.updateCalendarEvent).toHaveBeenCalled();
@@ -151,6 +169,15 @@ describe('Errores Graph de categorías y actualización', () => {
     jest.spyOn(service, 'getValidAccessToken').mockResolvedValue('test-token');
     return service;
   }
+  it('no vuelve a escribir el evento de visita si ya tiene la categoría correcta', async () => {
+    const service = graph();
+    jest.spyOn(service, 'ensureDtsCategory').mockResolvedValue();
+    const request = jest.fn().mockResolvedValue(new Response(JSON.stringify({ categories: ['Personal', 'dTS CRM - Completado'] })));
+    global.fetch = request;
+    await service.updateCalendarCategoryOnly('user', 'event', true);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][1].method).toBeUndefined();
+  });
   it.each([403, 429, 503])('propaga HTTP %s al actualizar evento', async status => {
     const service = graph();
     jest.spyOn(service, 'ensureDtsCategory').mockResolvedValue();

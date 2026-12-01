@@ -1,7 +1,7 @@
 import { ExpandConclusionsButton } from './ExpandConclusionsButton';
 import { EventOfferSelector } from './EventOfferSelector';
 import { CalendarInvitationFields, newCalendarInvitation } from './CalendarInvitationFields';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
@@ -80,6 +80,12 @@ const normalizeType = (type?: string): CrmActivityType => {
   return 'EVENT';
 };
 
+const calendarFormValues = (activity: EditableActivityData, activityType: CrmActivityType) => ({
+  date: (activity.due_date || activity.date || activity.created_at || '').split('T')[0],
+  time: (activity.time_scheduled || activity.time || '10:00').substring(0, 5),
+  location: activityType === 'VIDEOLLAMADA' ? 'sala Teams' : activity.location || '',
+});
+
 export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   isOpen,
   onClose,
@@ -100,6 +106,7 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
   const [conclusions, setConclusions] = useState('');
   const [isCompleted, setIsCompleted] = useState(false);
   const [invitation, setInvitation] = useState(newCalendarInvitation());
+  const initialInvitation = useRef(invitation);
   const [selectedCategory, setSelectedCategory] = useState<EmailCategoryKey>('PETICION_OFERTA');
 
   useEffect(() => {
@@ -110,7 +117,8 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       setActivityType(normType);
       const initial = newCalendarInvitation(activity.contact_id || activity.contact?.id || contactId);
       initial.enabled = normType === 'VIDEOLLAMADA';
-      setInvitation(activity.attendees?.calendarInvitation || initial);
+      initialInvitation.current = activity.attendees?.calendarInvitation || initial;
+      setInvitation(initialInvitation.current);
 
       if (normType === 'EMAIL' || (activity.type || '').toUpperCase() === 'EMAIL') {
         const parsed = parseEmailActivity({
@@ -120,11 +128,10 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
         setSelectedCategory(parsed.categoryKey);
       }
 
-      const rawDate = activity.due_date || activity.date || activity.created_at;
-      setDate(rawDate ? rawDate.split('T')[0] : '');
-      const rawTime = activity.time_scheduled || activity.time;
-      setTime(rawTime ? rawTime.substring(0, 5) : '10:00');
-      setLocation(normType === 'VIDEOLLAMADA' ? 'sala Teams' : activity.location || '');
+      const calendar = calendarFormValues(activity, normType);
+      setDate(calendar.date);
+      setTime(calendar.time);
+      setLocation(calendar.location);
       const rawDesc = activity.description || '';
       const cleanDesc = (normType === 'EMAIL' || (activity.type || '').toUpperCase() === 'EMAIL')
         ? rawDesc
@@ -189,7 +196,16 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       payload.timeScheduled = time || null;
     }
 
-    if (activity.source !== 'PROSPECT' && (activityType === 'VISITA' || activityType === 'VIDEOLLAMADA')) payload.calendarInvitation = { ...invitation, externalEmails: activityType === 'VIDEOLLAMADA' ? invitation.externalEmails : [] };
+    if (activity.source !== 'PROSPECT' && (activityType === 'VISITA' || activityType === 'VIDEOLLAMADA')) {
+      const initial = calendarFormValues(activity, activityType);
+      if (title.trim() === activity.title.trim()) delete payload.title;
+      if (date === initial.date) delete payload.dueDate;
+      if (time === initial.time) delete payload.timeScheduled;
+      if (location.trim() === initial.location.trim()) delete payload.location;
+      if (invitation !== initialInvitation.current) {
+        payload.calendarInvitation = { ...invitation, externalEmails: activityType === 'VIDEOLLAMADA' ? invitation.externalEmails : [] };
+      }
+    }
     updateMutation.mutate(payload);
   };
 

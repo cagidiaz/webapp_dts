@@ -515,8 +515,7 @@ export class CrmActivitiesService {
           prismaData.is_completed = true;
         }
       }
-      if (existing.type === 'VIDEOLLAMADA') prismaData.location = 'sala Teams';
-      else if (data.location !== undefined) prismaData.location = data.location || null;
+      if (data.location !== undefined) prismaData.location = existing.type === 'VIDEOLLAMADA' ? 'sala Teams' : data.location || null;
 
       // Actualizar attendees (categoryTag y/o quoteDocumentNo) si se proporcionan
       if (data.categoryTag !== undefined || data.quoteDocumentNo !== undefined) {
@@ -563,15 +562,17 @@ export class CrmActivitiesService {
         prismaData.attendees = { ...(prismaData.attendees || {}), calendarInvitation: invitation };
       }
       const visit = existing.type === 'VISITA';
+      const videoCall = existing.type === 'VIDEOLLAMADA';
+      const publicMeeting = visit || videoCall;
       const dateKey = (value: any) => value ? new Date(value).toISOString().slice(0, 10) : null;
       const publicChanged = (data.title !== undefined && data.title !== existing.title)
         || (data.dueDate !== undefined && dateKey(data.dueDate) !== dateKey(existing.due_date))
         || (data.timeScheduled !== undefined && (data.timeScheduled || null) !== (existing.time_scheduled || null))
-        || (data.location !== undefined && (data.location || null) !== (existing.location || null)) || invitationChanged;
-      const internalChanged = (data.isCompleted !== undefined && data.isCompleted !== existing.is_completed)
+        || (!videoCall && data.location !== undefined && (data.location || null) !== (existing.location || null)) || invitationChanged;
+      const internalChanged = (prismaData.is_completed !== undefined && prismaData.is_completed !== existing.is_completed)
         || (data.conclusions !== undefined && (data.conclusions?.trim() || null) !== (existing.conclusions || null));
-      if (visit && internalChanged && publicChanged) throw new BadRequestException('Guarda primero los cambios de la convocatoria y después las conclusiones o la finalización, en operaciones separadas.');
-      const shouldSync = !visit || publicChanged;
+      if (publicMeeting && internalChanged && publicChanged) throw new BadRequestException('Guarda primero los cambios de la convocatoria y después las conclusiones o la finalización, en operaciones separadas.');
+      const shouldSync = !publicMeeting || publicChanged;
       if (shouldSync && ['EVENT', 'REUNION', 'VIDEOLLAMADA', 'VISITA', 'CALL', 'TASK'].includes(existing.type)) {
         prismaData.exchange_sync_status = 'pending';
       }

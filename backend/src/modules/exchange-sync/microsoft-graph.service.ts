@@ -426,7 +426,9 @@ export class MicrosoftGraphService {
     const current = await fetch(`${url}?$select=categories`, { headers: { Authorization: `Bearer ${accessToken}` } });
     if (!current.ok) throw new Error(`No se pudieron consultar las categorías (HTTP ${current.status}).`);
     const event = await current.json();
-    const categories = [...new Set([...(event.categories || []).filter((name: string) => !['dTS CRM', 'dTS CRM - Completado'].includes(name)), completed ? 'dTS CRM - Completado' : 'dTS CRM'])];
+    const currentCategories: string[] = event.categories || [];
+    const categories = [...new Set([...currentCategories.filter(name => !['dTS CRM', 'dTS CRM - Completado'].includes(name)), completed ? 'dTS CRM - Completado' : 'dTS CRM'])];
+    if (categories.length === currentCategories.length && categories.every(name => currentCategories.includes(name))) return;
     const result = await fetch(url, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ categories }) });
     if (!result.ok) throw new Error(`Outlook rechazó actualizar el color (HTTP ${result.status}).`);
   }

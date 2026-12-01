@@ -294,9 +294,9 @@ Ubicado en `/crm/contacts` y `/crm/customers`.
   * **Modal Ágil de Registro de Conclusiones**: Al marcar una actividad o hacer clic en el badge `VENCIDO · FALTAN CONCLUSIONES`, el sistema solicita registrar los acuerdos o conclusiones alcanzadas, guardándolas en el CRM. Las conclusiones de visitas y videollamadas se mantienen internas y no se incluyen en la convocatoria.
   * **Cambio Dinámico de Color en el Calendario de Outlook**:
     * Eventos pendientes: clasificados bajo la categoría **`dTS CRM`** (**Azul corporativo `#003E51`**).
-    * Eventos completados o con conclusiones: clasificados por Microsoft Graph bajo la categoría **`dTS CRM - Completado`** (**Verde esmeralda `#059669`**), tiñendo el bloque del calendario de Outlook de color verde en tiempo real.
-    * Al reabrir una visita, se solicita la categoría azul sin modificar la convocatoria.
-  * **Sincronización Directa de Calendario**: Los cambios de convocatoria se sincronizan con Outlook según la conexión y la configuración; el cierre de visitas a cliente permanece en el CRM.
+    * En **Visita a Cliente**, Outlook recibe solo el cambio de categoría del organizador cuando corresponde. La visita realizada se muestra en verde y la reabierta, en azul.
+    * En **Videollamada**, cerrar, reabrir o guardar conclusiones actualiza solo el CRM. Ese guardado no cambia el color del evento en Outlook.
+  * **Sincronización de calendario**. Si también quieres reprogramar la reunión o cambiar el mensaje o los invitados, guarda la convocatoria en una operación separada. Esa edición puede avisar a los invitados.
 * **Sincronización Bidireccional Automática en Tiempo Real**:
   * **Refresco Reactivo por Foco (`onfocus` / `visibilitychange`)**: Si el comercial modifica la hora o fecha de una cita en Outlook y vuelve a la WebApp, el cambio se refleja en milisegundos sin requerir recargar la página.
   * **Polling Silencioso (cada 25s)** y sincronización garantizada al cambiar de pestaña.
@@ -636,7 +636,7 @@ Si un correo necesita una acción futura, crear una tarea independiente desde el
 
 ### Conclusiones y color de los eventos en Outlook — 21/10/2026
 
-Al guardar conclusiones no vacías, el CRM completa la actividad. En **Visita a Cliente**, al finalizar o reabrir se prepara una actualización exclusiva de la categoría en Outlook; las conclusiones permanecen en el CRM. La ausencia de avisos al contacto está pendiente de prueba real. En otras actividades la sincronización depende del tipo; en videollamadas las conclusiones no se incluyen en el cuerpo público. Los correos EMAIL no se exportan como eventos.
+Al guardar conclusiones no vacías, el CRM completa la actividad. En **Visita a Cliente** se actualiza exclusivamente la categoría del organizador cuando hace falta. En **Videollamada** el cierre, la reapertura y las conclusiones se guardan en el CRM sin enviar ninguna actualización a Outlook, cualquiera que sea la respuesta de los invitados. Los correos no se exportan como eventos.
 
 Si se guarda otra modificación mientras se está enviando la anterior, se conserva y se envía una nueva lectura de los datos al finalizar. Los errores de permisos, categorías o actualización ya no se ocultan como sincronización correcta. Sin cuenta o calendario habilitado se conserva el estado de falta de conexión.
 
@@ -659,7 +659,7 @@ En la ficha de un contacto de cliente, **Eventos → Nueva actividad** permite c
 6. Guardar. El backend sincroniza una sola convocatoria con todos los invitados; las videollamadas incluyen Teams y las visitas no. Es necesario tener Microsoft 365 conectado y la sincronización de calendario habilitada. El contacto decide si acepta y su proveedor determina cómo incorpora el evento al calendario.
 7. Al editar fecha, mensaje, ubicación o participantes se actualiza el mismo evento. Al retirar invitados o borrar la actividad vinculada, Outlook gestiona las actualizaciones/cancelaciones. Desactivar el envío en una actividad ya invitada retira sus asistentes. Los participantes pueden ver a los demás invitados.
 
-**Privacidad y finalización:** al completar o reabrir una visita se actualiza exclusivamente la categoría del calendario del comercial; las conclusiones permanecen en el CRM. La ausencia de avisos al contacto está pendiente de prueba real. En videollamadas, las conclusiones no se incluyen en el cuerpo externo. Las actualizaciones evitan reenviar campos que no han cambiado y preservan el bloque generado por Teams. En eventos antiguos, si no se identifica de forma segura dicho bloque, se deja un fallo de sincronización para revisión en lugar de sobrescribirlo o compartir notas antiguas. No se ha reparado ni enviado ninguna convocatoria real durante estas pruebas.
+**Privacidad y finalización.** Las conclusiones son internas en visitas y videollamadas. Deja los cambios de hora, participantes o mensaje para un guardado separado. En las pruebas automatizadas se comprobó el cierre con invitados que aceptaron, rechazaron o dejaron la invitación pendiente. La recepción de avisos en buzones reales sigue pendiente de comprobar.
 
 **Datos y permisos:** la configuración y la lista resuelta se guardan en `crm_activities.attendees.calendarInvitation`. La fusión conserva el resto del JSON. No se necesitan tablas, columnas ni SQL nuevos. Los contactos y clientes de Business Central se consultan en solo lectura. Solo el propietario o Admin puede cambiar invitados; se mantiene la comprobación de cartera para el comercial.
 

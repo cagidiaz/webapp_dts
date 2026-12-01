@@ -36,7 +36,7 @@ El PDF incluye capturas internas: se sirve desde el backend autenticado, fuera d
 
 El origen es `docs/manuales/crm-clientes-contactos/manual-crm-clientes-contactos.md` y su PDF aprobado en `output/pdf/manual-crm-clientes-contactos.pdf`.
 
-La edición 1.23 explica el seguimiento unificado de ofertas en Contactos, Oportunidades y Ventas, los filtros de año, la vinculación de eventos, el selector del complemento de Outlook y los datos que guardan los cortes nuevos.
+La edición 1.24 distingue el cierre de Visita a Cliente y Videollamada y explica cómo guardar la convocatoria por separado. Mantiene la guía de ofertas y cortes de la edición anterior.
 
 1. Actualizar el Markdown y regenerar/revisar el PDF.
 2. Ejecutar `npm run package:manuals` desde backend; también se ejecuta durante `npm run build` antes de compilar. Copia el PDF a `backend/assets/user-manuals` y genera `catalog.json` con versión/fecha del manual y hash SHA256.
