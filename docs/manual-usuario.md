@@ -227,7 +227,7 @@ Gestiona las propuestas y cotizaciones vigentes garantizando rigor procedimental
   5. **Aprobación (75%)**: Aprobación presupuestaria interna en el cliente pendiente de firma.
   6. **Aceptada (90%)**: Conformidad verbal o pre-adjudicación (la oferta permanece viva en el embudo).
 * **Fecha de cierre previsto**: El indicador divide las ofertas abiertas en vencidas (anteriores a hoy), próximas (hoy y los cuatro días naturales siguientes) y restantes (posteriores o sin fecha válida). Las fechas de las tarjetas utilizan rojo, amarillo y gris respectivamente, y las tarjetas se ordenan por cierre previsto. El selector comercial de Oportunidades excluye a Joaquim Pla sin cambiar permisos ni datos.
-  * Pulsa el número de **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban y mostrar solo las ofertas abiertas del grupo elegido. Se mantienen visibles todas las columnas y los demás filtros se aplican conjuntamente. Pulsa **Eliminar filtros** para limpiar el grupo, la búsqueda, el comercial y el tipo, y volver al año actual.
+  * Pulsa **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban con el grupo elegido. En la fila de filtros puedes elegir el grupo también para la tabla. Pulsa **Eliminar filtros** para limpiar la selección y volver a **Todos** en el filtro de año.
 * **Gestión de Ganadas y Perdidas fuera del Kanban**:
   Las ofertas cerradas (*Ganada 100%* y *Perdida 0%*) se desacoplan de las columnas del Kanban para mantener el foco en la cartera viva, presentándose en tablas dedicadas y métricas analíticas.
 * **Derivación Automática de Probabilidad**:
@@ -608,7 +608,7 @@ Oportunidades ya no depende de un piloto, de un correo concreto ni de `CRM_PROSP
 - **Admin:** consulta global, creación de prospectos propios, edición de datos y fases de cualquier prospecto y seguimiento APP de cualquier comercial. No cambia propietarios; archivo, restauración y vinculación de prospectos conservan sus restricciones de propietario.
 - **Dirección:** consulta global y creación de cortes manuales; sin edición comercial.
 - **Otros roles autorizados, incluido Tester:** prospectos propios y ofertas de su código comercial. Un código comercial ausente no concede acceso global.
-- **Business Central:** tablas importadas de solo lectura. Las ofertas se crean en BC. n8n suministra `crm_offer_followups`; la app no prepara ni crea seguimientos automáticamente. Solo las filas `source=APP` admiten edición; las filas BC y las ofertas sin seguimiento permanecen consultables.
+- **Business Central y CRM:** las ofertas se crean en BC. Cuando n8n sincroniza una oferta desde 2025 con contacto válido, crea un seguimiento APP vacío si falta. A partir de ahí el comercial puede completar fase, tipo y cierre previsto según sus permisos. Cambiar el importe en BC conserva lo registrado en el CRM. Las ofertas sin seguimiento y las filas BC son de consulta.
 - **Automatizaciones:** los cortes programados requieren `CRM_CUTS_AUTOMATION_ENABLED=true`; el calendario de prospectos requiere `CRM_PROSPECTS_OUTLOOK_ENABLED=true`. Son opciones independientes, desactivadas por defecto para las pruebas locales. Los cortes manuales siguen disponibles para Admin y Dirección.
 
 Para probar: reiniciar la aplicación desde `C:\proyectos\webapp_dts`, acceder como Admin y abrir CRM → Oportunidades. Revisar Prospección (crear y editar), Ofertas (filtros, Kanban y tabla) y Cortes. Los cambios manuales desde la app local utilizan la misma base compartida. No se ha desplegado en producción ni cambiado permisos en Supabase.
@@ -795,12 +795,19 @@ La pestaña Eventos de Contactos Prospectos usa los filtros, contadores y colore
 
 El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen; el seguimiento de fuente BC continúa en solo lectura.
 
-Comprobación automática inicial: compilación backend y 40 pruebas. La vinculación de eventos con oportunidades se implementó posteriormente para pruebas locales; su aplicación y validación funcional siguen pendientes y no se ha desplegado a producción.
+El usuario confirmó la vinculación de eventos con oportunidades en la app local tras migrar la validación al seguimiento del CRM.
 
 ### Vinculación de eventos con ofertas 12 de noviembre de 2026
 
 En la ficha del contacto, crea o edita un evento y selecciona una oferta abierta de la misma empresa en **Oferta vinculada (opcional)**. La relación requiere contacto y admite una sola oferta. Para corregirla selecciona otra oferta o **Sin oferta vinculada** y guarda. Las sugerencias por título requieren confirmación. La ficha de oferta muestra los eventos vinculados y la próxima acción pendiente con fecha más cercana. Las ofertas de BC conservan el seguimiento en solo lectura; los eventos ya vinculados se mantienen al cerrar la oferta.
 
-Implementación preparada en la carpeta local. El usuario ejecutó el SQL `backend/prisma/proposals/2026-11-12-vinculo-eventos-ofertas.sql`; se comprobó que existen la columna y el índice y el usuario confirmó que las ofertas vuelven a cargar. Compilaciones de frontend y backend y 59 pruebas específicas superadas. La base es compartida con producción. Las pruebas funcionales de la vinculación y la limpieza definitiva de la planificación manual antigua siguen pendientes. No se ha desplegado a producción.
+La fase se comprueba en el seguimiento del CRM al mostrar el selector y al guardar. Las ofertas sin fase también se pueden vincular. Un vínculo anterior se conserva cuando la oferta se cierra.
 
 El formulario de oferta muestra el importe, la previsión y la probabilidad de solo lectura en la cabecera; los parámetros se distribuyen en dos columnas y el comprador ocupa una línea con acceso a su contacto. **Historial de eventos** reúne eventos, cambios y correos disponibles en una lista compacta. El botón **Crear evento** está junto al título y abre el formulario de contacto con la oferta preseleccionada; desde el embudo debe seleccionarse primero el contacto. Las tarjetas abren el evento o el detalle histórico. Se retiró del formulario el apartado de observaciones, conservando los datos existentes.
+
+## Seguimiento unificado de ofertas · 1 de diciembre de 2026
+
+- **Ventas → Ofertas** permite consultar y exportar el documento y el seguimiento del CRM. Edita el seguimiento desde **CRM → Oportunidades** o la pestaña **Ofertas** de la ficha del contacto.
+- En ambas vistas, **Año** empieza en **Todos** y permite seleccionar desde 2025. En Oportunidades, puedes usar **Fecha de cierre previsto** desde el KPI o la fila de filtros. **Eliminar filtros** recupera todos los años.
+- El selector del complemento de Outlook muestra la fase del CRM tanto al detectar la empresa como al seleccionarla a mano. Puedes elegir una oferta **Sin fase** y registrar el correo conservando el seguimiento.
+- Los cortes nuevos capturan el documento, el seguimiento y el primer evento pendiente con fecha. Los cortes publicados conservan sus datos originales.

@@ -7,6 +7,14 @@ import { CrmActivityType } from '@prisma/client';
 import { ExchangeSyncService } from '../exchange-sync/exchange-sync.service';
 import { ProspectsService } from '../prospects/prospects.service';
 import { pilotPhase } from '../quotes/offer-pilot-rules';
+import { isLostOffer, isWonOffer } from '../quotes/offer-read-model';
+
+const eventOfferSelect = {
+  document_no: true,
+  offer_followup: { select: { estado_oferta: true } },
+} as const;
+
+const isClosedEventOffer = (phase: string | null) => isWonOffer(phase) || isLostOffer(phase);
 
 @Injectable()
 export class CrmActivitiesService {
@@ -25,11 +33,9 @@ export class CrmActivitiesService {
     if (!customer) throw new ForbiddenException('La empresa no pertenece a tu cartera.');
     if (!documentNo) return;
     if (!contactId || !await this.prisma.contacts.findFirst({ where: { id: contactId, client_id: clientId }, select: { id: true } })) throw new BadRequestException('La vinculación requiere un contacto de la empresa.');
-    const quote = await this.prisma.sales_quotes.findFirst({ where: { document_no: documentNo, customer_no: clientId }, select: { document_no: true, estado_oferta: true } });
+    const quote = await this.prisma.sales_quotes.findFirst({ where: { document_no: documentNo, customer_no: clientId }, select: eventOfferSelect });
     if (!quote) throw new BadRequestException('La oferta no pertenece a la empresa.');
-    const followup = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: documentNo }, select: { source: true, estado_oferta: true } });
-    const phase = pilotPhase(followup?.source === 'APP' ? followup.estado_oferta : quote.estado_oferta);
-    if (phase === 'ganada' || phase === 'perdida') throw new BadRequestException('Solo se pueden vincular ofertas abiertas.');
+    if (isClosedEventOffer(pilotPhase(quote.offer_followup?.estado_oferta))) throw new BadRequestException('Solo se pueden vincular ofertas abiertas.');
   }
 
   private async authorizeInvitationCompany(userId: string | undefined, clientId: string) {
@@ -51,10 +57,11 @@ export class CrmActivitiesService {
   async eventOffers(userId: string, clientId: string) {
     const scope = await resolveCrmDataScope(this.prisma, userId);
     if (!await this.prisma.customers.findFirst({ where: { client_id: clientId, ...(scope.salespersonCode ? { salesperson_code: scope.salespersonCode } : {}) }, select: { client_id: true } })) throw new ForbiddenException('La empresa no pertenece a tu cartera.');
-    const quotes = await this.prisma.sales_quotes.findMany({ where: { customer_no: clientId }, select: { document_no: true, estado_oferta: true }, orderBy: { document_no: 'desc' } });
-    const followups = await this.prisma.crm_offer_followups.findMany({ where: { document_no: { in: quotes.map(q => q.document_no) } }, select: { document_no: true, source: true, estado_oferta: true } });
-    const byDocument = new Map(followups.map(q => [q.document_no, q]));
-    return quotes.filter(q => { const local = byDocument.get(q.document_no); return !['ganada', 'perdida'].includes(pilotPhase(local?.source === 'APP' ? local.estado_oferta : q.estado_oferta) || ''); });
+    const quotes = await this.prisma.sales_quotes.findMany({ where: { customer_no: clientId }, select: eventOfferSelect, orderBy: { document_no: 'desc' } });
+    return quotes.map(({ document_no, offer_followup }) => ({
+      document_no,
+      estado_oferta: pilotPhase(offer_followup?.estado_oferta),
+    })).filter(quote => !isClosedEventOffer(quote.estado_oferta));
   }
 
   async eventsForOffer(userId: string, documentNo: string) {

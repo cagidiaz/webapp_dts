@@ -25,7 +25,7 @@ export function CrmOpportunities() {
       {([['prospects', 'Prospección', Users], ['offers', 'Ofertas', Briefcase], ['cuts','Cortes', Camera]] as const).filter(([key])=>key==='offers'||key==='prospects'&&access?.enabled||key==='cuts'&&cutAccess?.enabled).map(([key, label, Icon]) => <button type="button" key={key} id={`opportunities-${key}`} role="tab" aria-controls="opportunities-content" aria-selected={tab === key} onClick={() => setTab(key)} className={appTabClass(tab === key)}><Icon size={16} className={appTabIconClass(tab === key)} /><span>{label}</span></button>)}
     </div>
     <div id="opportunities-content" role="tabpanel" aria-labelledby={`opportunities-${tab}`}>
-      {tab === 'cuts' && cutAccess?.enabled ? <PipelineCuts access={cutAccess}/> : tab === 'prospects' && access?.enabled ? <CrmProspects access={access} /> : <CrmPipeline pilotMode={access?.enabled===true} canEditPilot={!!access && (access.canCreate || access.canEditAll)} />}
+      {tab === 'cuts' && cutAccess?.enabled ? <PipelineCuts access={cutAccess}/> : tab === 'prospects' ? <CrmProspects access={access} /> : <CrmPipeline canEditOffers={access.canCreate || access.canEditAll} />}
     </div>
   </div>;
 }

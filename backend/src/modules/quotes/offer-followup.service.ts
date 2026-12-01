@@ -1,28 +1,18 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProspectsService } from '../prospects/prospects.service';
 import { UpdateCrmQuoteDto, CreateActivityDto } from './dto/crm-quote.dto';
 
-import { LOCAL_FIELDS, OfferSourceContext } from './offer-source-context';
+import { LOCAL_FIELDS } from './offer-source-context';
 import { OFFER_CLOSE_REASONS } from './offer-close-reasons';
 import { pilotPhase, OFFER_PROBABILITIES } from './offer-pilot-rules';
-import { loadOfferContacts } from './offer-contacts';
 import { hasOpportunitiesAccess } from '../prospects/opportunities-individual-access';
 import { resolveCrmDataScope } from '../../common/crm-data-scope';
-export { BC_FIELDS, LOCAL_FIELDS, OfferSourceContext } from './offer-source-context';
 const dates = new Set(['cierreprev_date', 'confirmacion_date', 'fecha_proxima_accion']);
 
 @Injectable()
 export class OfferFollowupService {
-  constructor(private readonly prisma: PrismaService, private readonly config: ConfigService, private readonly prospects: ProspectsService) {}
-  enabled() { return true; }
-  async context() {
-    if (!this.enabled()) return null;
-    const rows = await this.prisma.crm_offer_followups.findMany({ where: { source: 'APP' }, include: { activities: { where: { tipo: { not: 'Auditoría' } }, orderBy: { fecha: 'desc' } } } });
-    const events = await this.prisma.crm_activities.findMany({ where: { oferta_vinculada: { not: null }, type: { not: 'EMAIL' }, is_completed: false, due_date: { not: null } }, select: { oferta_vinculada: true, title: true, due_date: true, time_scheduled: true }, orderBy: [{ due_date: 'asc' }, { time_scheduled: 'asc' }, { id: 'asc' }] });
-    return new OfferSourceContext(await loadOfferContacts(this.prisma, rows), events);
-  }
+  constructor(private readonly prisma: PrismaService, private readonly prospects: ProspectsService) {}
   async scope(userId: string, requiredPath?: '/crm/pipeline' | '/crm/contacts') {
     const profile = await this.prisma.profiles.findUnique({ where: { id: userId }, include: { roles: true } });
     if (!profile?.is_active) throw new ForbiddenException('Perfil no disponible.');
@@ -46,13 +36,6 @@ export class OfferFollowupService {
   async closeReasons(userId: string) {
     await this.scope(userId, '/crm/pipeline');
     return { ganada: [...OFFER_CLOSE_REASONS.ganada], perdida: [...OFFER_CLOSE_REASONS.perdida] };
-  }
-  async isManagedQuote(id: string) {
-    if (!this.enabled()) return false;
-    const quote = await this.prisma.sales_quotes.findUnique({ where: { id } });
-    if (!quote) throw new NotFoundException('Oferta no encontrada.');
-    // Todas las escrituras pasan por seguimiento local; BC permanece de solo lectura.
-    return true;
   }
   async save(userId: string, quoteId: string, data: UpdateCrmQuoteDto) {
     if (data.contact_id !== undefined) {
@@ -112,7 +95,10 @@ export class OfferFollowupService {
   }
   async activities(userId: string, quoteId: string, data?: CreateActivityDto) {
     const access = data ? await this.writeAccess(userId) : null;
-    const quote = await this.prisma.sales_quotes.findFirst({ where: { id: quoteId, ...await this.scope(userId) } });
+    const quote = await this.prisma.sales_quotes.findFirst({
+      where: { id: quoteId, ...await this.scope(userId) },
+      select: { document_no: true, customer_no: true, salesperson_code: true },
+    });
     if (!quote) throw new NotFoundException('Oferta fuera de tu cartera.');
     const row = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: quote.document_no } });
     if (!row && data) throw new ConflictException('El seguimiento APP de esta oferta aún no está disponible desde n8n.');
@@ -133,12 +119,14 @@ export class OfferFollowupService {
     return [...activities, ...emails.filter(email => !existing.has(email.id)).map(email => ({ id: email.id, tipo: 'Email', notas: `${email.title}\n\n${email.description?.substring(0, 500) || ''}`, fecha: email.created_at || email.due_date || new Date(0), hecho: true }))].sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
   }
   async editActivity(userId: string, id: string, data: any) {
-    if (!this.enabled()) return null;
     const row = await this.prisma.crm_offer_activities.findUnique({ where: { id }, include: { followup: true } });
     if (!row) throw new ConflictException('La actividad pertenece al histórico de solo lectura.');
     const access = await this.writeAccess(userId);
     const scope = access.canEditAll ? {} : await this.scope(userId);
-    const quote = await this.prisma.sales_quotes.findFirst({ where: { document_no: row.followup.document_no, ...scope } });
+    const quote = await this.prisma.sales_quotes.findFirst({
+      where: { document_no: row.followup.document_no, ...scope },
+      select: { salesperson_code: true },
+    });
     if (!quote || 'salesperson_code' in scope && quote.salesperson_code !== scope.salesperson_code) throw new ForbiddenException('Actividad ajena.');
     if (row.followup.source !== 'APP') throw new ConflictException('Esta oferta sigue gestionada desde BC.');
     if (row.tipo === 'Auditoría' || row.notas?.startsWith('Cambio de fase [') || row.tipo.toLowerCase() === 'email') throw new ForbiddenException('La auditoría, los cambios de fase y los correos se conservan sin cambios.');

@@ -20,7 +20,9 @@ describe('authenticated Outlook addin HTTP boundary', () => {
   beforeAll(async () => {
     prisma = { profiles: { findUnique: jest.fn().mockResolvedValue({ id: 'user', email: 'tester@test.invalid', is_active: true, role_id: 'role', code: 'COM', roles: { name: 'COMERCIAL' } }) },
       role_modules: { findMany: jest.fn().mockResolvedValue([{ module: { route_path: '/crm' }, can_view: true }]) },
-      customers: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) } };
+      customers: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
+      contacts: { findMany: jest.fn() },
+      sales_quotes: { findMany: jest.fn() } };
     const module = await Test.createTestingModule({ imports: [PassportModule], controllers: [OutlookAddinController], providers: [JwtStrategy, OutlookAddinService, OutlookAddinAccessService,
       { provide: ConfigService, useValue: { get: (key: string) => key === 'JWT_SECRET' ? secret : undefined } },
       { provide: PrismaService, useValue: prisma }, { provide: EmailIdentityService, useValue: {} }] }).compile();
@@ -44,6 +46,35 @@ describe('authenticated Outlook addin HTTP boundary', () => {
   });
   it('does not expose another commercial company contacts', async () => {
     await request(app.getHttpServer()).get('/outlook-addin/company-contacts?clientId=outside').set('Authorization', `Bearer ${token()}`).expect(404);
+  });
+  it('reads the same CRM follow-up for detected and manually selected companies', async () => {
+    const customer = { client_id: 'client', name: 'Cliente' };
+    prisma.customers.findFirst.mockResolvedValueOnce(customer);
+    prisma.contacts.findMany.mockResolvedValueOnce([{ id: 'contact', name: 'Contacto', customer }]);
+    prisma.sales_quotes.findMany.mockResolvedValue([
+      { document_no: 'OF1', amount: 100, offer_followup: { estado_oferta: 'perdida', probabilidad_exito: 10 } },
+      { document_no: 'OF2', amount: 50, offer_followup: null },
+    ]);
+    const lookup = await request(app.getHttpServer()).post('/outlook-addin/lookup')
+      .set('Authorization', `Bearer ${token()}`)
+      .send({ userEmail: 'tester@test.invalid', fromEmail: 'contact@client.invalid', toEmails: [] }).expect(201);
+    const manual = await request(app.getHttpServer()).get('/outlook-addin/company-quotes?clientId=client')
+      .set('Authorization', `Bearer ${token()}`).expect(200);
+
+    expect(lookup.body.openQuotes).toEqual(manual.body);
+    expect(manual.body).toEqual([
+      { document_no: 'OF1', amount: 100, estado: 'perdida', probabilidad: 0 },
+      { document_no: 'OF2', amount: 50, estado: null, probabilidad: null },
+    ]);
+    for (const [index, limit] of [8, 10].entries()) {
+      expect(prisma.sales_quotes.findMany).toHaveBeenNthCalledWith(index + 1, {
+        where: { customer_no: 'client', salesperson_code: 'COM' },
+        select: { document_no: true, document_date: true, amount: true,
+          offer_followup: { select: expect.objectContaining({ estado_oferta: true, probabilidad_exito: true }) } },
+        orderBy: { document_date: 'desc' },
+        take: limit,
+      });
+    }
   });
   it('enforces permission revocation on the next request', async () => {
     prisma.role_modules.findMany.mockResolvedValueOnce([]);

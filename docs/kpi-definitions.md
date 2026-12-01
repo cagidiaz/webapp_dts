@@ -75,7 +75,7 @@ La métrica de ventas del mapa sigue utilizando `total_sales`; no debe confundir
 ### Valor Ponderado (IA / Forecast)
 - **Definición:** Valor esperado futuro de ingresos comerciales calculado **exclusivamente sobre las ofertas vivas / abiertas** (en proceso o pendientes de cierre). Se excluyen ofertas ganadas o perdidas para no distorsionar la cartera de oportunidades.
 - **Fórmula:** $\sum_{\text{abiertas}} (\text{Importe}_i \times \text{Probabilidad}_i / 100)$
-- **Fuente:** `sales_quotes` + `sales_quotes_crm` (probabilidad efectiva de CRM o cotización)
+- **Fuente** `sales_quotes.amount` para el importe y `crm_offer_followups` para la fase y la probabilidad aplicable. La probabilidad se calcula automáticamente cuando la fase tiene un porcentaje definido. Una oferta sin probabilidad no aporta valor ponderado.
 - **Color en gráficos:** `#00B0B9` (Secundario/Acento — Previsiones y tendencias)
 
 ### Previsión Cierre 60 Días

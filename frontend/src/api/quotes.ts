@@ -1,5 +1,16 @@
 import apiClient from './apiClient';
 
+export const OFFER_PHASES = [
+  { id: 'preliminar', label: 'Preliminar', probability: 5 },
+  { id: 'presentada', label: 'Presentada', probability: 20 },
+  { id: 'evaluación', label: 'Evaluación', probability: 35 },
+  { id: 'negociación', label: 'Negociación', probability: 55 },
+  { id: 'aprobación', label: 'Aprobación', probability: 75 },
+  { id: 'aceptada', label: 'Aceptada', probability: 90 },
+  { id: 'ganada', label: 'Ganada', probability: 100 },
+  { id: 'perdida', label: 'Perdida', probability: 0 },
+] as const;
+
 export interface SalesQuote {
   followup_source?: 'APP' | 'BC' | null;
   followup_version?: number | null;
@@ -142,9 +153,9 @@ export interface CRMQuote {
   salesperson_name: string;
   
   crm_id: string | null;
-  estado_oferta: string;
-  probabilidad_exito: number;
-  oferta_type: string;
+  estado_oferta: string | null;
+  probabilidad_exito: number | null;
+  oferta_type: string | null;
   cierreprev_date: string | null;
   confirmacion_date: string | null;
   motivo_ganada: string | null;
@@ -158,7 +169,6 @@ export interface CRMQuote {
   fecha_proxima_accion: string | null;
   valor_oferta_ponderado: number;
   
-  activities: CRMQuoteActivity[];
 }
 
 export const getAllCrmQuotes = async (params?: {
@@ -174,7 +184,17 @@ export const getAllCrmQuotes = async (params?: {
   return data;
 };
 
-export const updateCrmQuote = async (id: string, updateData: Partial<CRMQuote>): Promise<any> => {
+export type OfferFollowupChanges = Partial<Pick<CRMQuote,
+  'estado_oferta' | 'oferta_type' | 'cierreprev_date' | 'motivo_ganada' | 'motivo_perdida' | 'contacto_id'
+>> & { transition_note?: string; transition_activity_type?: string };
+
+type SavedOfferFollowup = {
+  version: number;
+  probabilidad_exito: string | number | null;
+  confirmacion_date: string | null;
+};
+
+export const updateCrmQuote = async (id: string, updateData: OfferFollowupChanges & { followup_version: number }): Promise<SavedOfferFollowup> => {
   const { data } = await apiClient.patch(`/quotes/crm/${id}`, updateData);
   return data;
 };
@@ -183,31 +203,6 @@ export const getOfferCloseReasons = async () => (await apiClient.get<{ ganada: s
 
 export const getQuoteActivities = async (id: string): Promise<CRMQuoteActivity[]> => {
   const { data } = await apiClient.get(`/quotes/crm/${id}/activities`);
-  return data;
-};
-
-export const addQuoteActivity = async (id: string, activityData: {
-  tipo: string;
-  notas: string;
-  fecha: string;
-  hecho?: boolean;
-}): Promise<CRMQuoteActivity> => {
-  const { data } = await apiClient.post(`/quotes/crm/${id}/activities`, activityData);
-  return data;
-};
-
-export const updateQuoteActivity = async (activityId: string, activityData: {
-  tipo?: string;
-  notas?: string;
-  fecha?: string;
-  hecho?: boolean;
-}): Promise<CRMQuoteActivity> => {
-  const { data } = await apiClient.patch(`/quotes/crm/activities/${activityId}`, activityData);
-  return data;
-};
-
-export const deleteQuoteActivity = async (activityId: string): Promise<any> => {
-  const { data } = await apiClient.delete(`/quotes/crm/activities/${activityId}`);
   return data;
 };
 

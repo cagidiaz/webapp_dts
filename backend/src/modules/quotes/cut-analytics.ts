@@ -1,3 +1,7 @@
+import { isLostOffer, isWonOffer } from './offer-read-model';
+
+export const FOLLOWUP_CUT_RULES = 'crm-followups-v2';
+
 type Row={entity_type:string;entity_key:string;phase:string|null;source:string;amount:any;probability:any;payload:any};
 // Los importes congelados tienen 4 decimales y los porcentajes 2; sumar antes de convertir evita deriva monetaria.
 function units(value:any,scale=4):bigint {
@@ -9,20 +13,21 @@ const day=(value:Date)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid
 const closed=(r:Row)=>['ganada','perdida',...(r.source==='BC'?['ganado','perdido','aceptada','aprobada','cancelada','rechazada']:[])].includes(r.phase?.toLowerCase()||'');
 const sum=(rows:Row[])=>Number(rows.reduce((total,row)=>total+units(row.amount),0n))/10000;
 const weighted=(rows:Row[])=>Number(rows.filter(r=>r.amount!=null&&r.probability!=null).reduce((total,r)=>total+units(r.amount)*units(r.probability,2),0n))/100000000;
-export function cutReports(rows:Row[],captured:Date) {
- const today=day(captured),offers=rows.filter(r=>r.entity_type==='OFFER'),prospects=rows.filter(r=>r.entity_type==='PROSPECT'),open=offers.filter(r=>!closed(r));
+export function cutReports(rows:Row[],captured:Date,rulesVersion?:string) {
+ const isClosed = rulesVersion === FOLLOWUP_CUT_RULES ? (r: Row) => isWonOffer(r.phase) || isLostOffer(r.phase) : closed;
+ const today=day(captured),offers=rows.filter(r=>r.entity_type==='OFFER'),prospects=rows.filter(r=>r.entity_type==='PROSPECT'),open=offers.filter(r=>!isClosed(r));
  const matrix=new Map<string,Row[]>(),quality:any[]=[],overdue:any[]=[],actions:any[]=[],reasons=new Map<string,Row[]>();
  for(const row of offers) {
   const p=row.payload,missing=new Set<string>(p.missing_fields||[]);
   if(!row.phase)missing.add('fase');if(!p.oferta_type)missing.add('tipo de oferta');if(!p.cierreprev_date)missing.add('cierre previsto');if(row.amount==null)missing.add('importe');if(row.probability==null)missing.add('probabilidad');if(p.missing_bc)missing.add('oferta no sincronizada en BC');
   if(missing.size)quality.push({reference:row.entity_key,company:p.customer_name||'',issues:[...missing]});
-  if(!closed(row)) {
+  if(!isClosed(row)) {
    const month=p.cierreprev_date?String(p.cierreprev_date).slice(0,7):'Sin fecha';
    const key=month+' · '+(row.phase||'Sin fase');(matrix.get(key)||matrix.set(key,[]).get(key)!).push(row);
    if(p.cierreprev_date&&String(p.cierreprev_date).slice(0,10)<today)overdue.push({reference:row.entity_key,company:p.customer_name,phase:row.phase,date:String(p.cierreprev_date).slice(0,10),amount:row.amount?.toString()??null});
   }
   if(p.proxima_accion||p.fecha_proxima_accion)actions.push({reference:row.entity_key,company:p.customer_name,action:p.proxima_accion||'',date:p.fecha_proxima_accion?String(p.fecha_proxima_accion).slice(0,10):null,overdue:!!p.fecha_proxima_accion&&String(p.fecha_proxima_accion).slice(0,10)<today});
-  if(closed(row)) {
+  if(isClosed(row)) {
    const won=['ganada','ganado','aceptada','aprobada'].includes(row.phase?.toLowerCase()||'');
    const key=(won?'Ganada':'Perdida')+' · '+((won?p.motivo_ganada:p.motivo_perdida)||'Sin especificar');
    (reasons.get(key)||reasons.set(key,[]).get(key)!).push(row);

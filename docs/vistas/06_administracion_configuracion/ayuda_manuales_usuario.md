@@ -36,6 +36,8 @@ El PDF incluye capturas internas: se sirve desde el backend autenticado, fuera d
 
 El origen es `docs/manuales/crm-clientes-contactos/manual-crm-clientes-contactos.md` y su PDF aprobado en `output/pdf/manual-crm-clientes-contactos.pdf`.
 
+La edición 1.23 explica el seguimiento unificado de ofertas en Contactos, Oportunidades y Ventas, los filtros de año, la vinculación de eventos, el selector del complemento de Outlook y los datos que guardan los cortes nuevos.
+
 1. Actualizar el Markdown y regenerar/revisar el PDF.
 2. Ejecutar `npm run package:manuals` desde backend; también se ejecuta durante `npm run build` antes de compilar. Copia el PDF a `backend/assets/user-manuals` y genera `catalog.json` con versión/fecha del manual y hash SHA256.
 3. Incluir los dos recursos empaquetados en el repositorio y despliegue. Los Dockerfiles unificado y de backend los copian a la imagen final. En el contexto de backend aislado se valida el PDF y catálogo empaquetados cuando no está disponible el origen del repositorio.

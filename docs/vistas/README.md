@@ -27,17 +27,17 @@ Los documentos están organizados físicamente en **carpetas temáticas estructu
 | [**Ventas: Movimientos de Valor (Costes)**](file:///c:/proyectos/webapp_dts/docs/vistas/02_ventas/ventas_movimientos_valor.md) | `/sales/value-entries` | `ValueEntriesPage.tsx` | Auditoría de transacciones contables del inventario, ventas reales vs coste de ventas real por referencia. |
 | [**Ventas vs Presupuestos**](file:///c:/proyectos/webapp_dts/docs/vistas/02_ventas/ventas_vs_presupuestos.md) | `/sales/budgets` | `SalesBudgetPage.tsx`<br>`BudgetFiltersSidebar.tsx` | Control presupuestario comercial con homogeneidad de producto (Items), desglose de portes/cuentas contables y prepagos. |
 | [**Presupuesto x Product Manager**](file:///c:/proyectos/webapp_dts/docs/vistas/02_ventas/presupuestos_x_product_manager.md) | `/sales/product-budgets` | `ProductBudgetPage.tsx`<br>`BudgetEvolutionChart.tsx` | Rendimiento de líneas de producto a doble nivel jerárquico (Cliente ➔ Productos) con total coincidencia contable. |
-| [**Ofertas Comerciales (Quotes)**](file:///c:/proyectos/webapp_dts/docs/vistas/02_ventas/ofertas_comerciales.md) | `/sales/quotes` | `QuotesPage.tsx`<br>`QuoteDetailDrawer.tsx` | Pipeline de propuestas técnicas, semáforo de cierre previsto, ponderación por probabilidad y comparativa ganadas vs perdidas. |
+| [**Ofertas Comerciales (Quotes)**](file:///c:/proyectos/webapp_dts/docs/vistas/02_ventas/ofertas_comerciales.md) | `/sales/quotes` | `QuotesPage.tsx` | Consulta de documentos de BC con seguimiento del CRM, filtros de cierre, ponderación y comparativa de ganadas y perdidas. La edición se realiza en el CRM. |
 
 ---
 
 ### 3. 🤝 CRM: Gestión de Clientes (`03_crm/`)
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
-| [**CRM: Pipeline y Oportunidades**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/crm_pipeline.md) | `/crm/pipeline` | `CrmOpportunities.tsx`<br>`CrmProspects.tsx`<br>`CrmPipeline.tsx`<br>`PipelineCuts.tsx`<br>`CutAnalytics.tsx` | Orquestador tripartito: 1) Prospección local (Fases 0/1, seguimiento y vinculación reversible a BC), 2) Ofertas (6 fases abiertas en fila única, probabilidad en servidor, notas obligatorias y catálogo de cierre) y 3) Cortes históricos semanales con 8 informes analíticos congelados. |
+| [**CRM: Pipeline y Oportunidades**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/crm_pipeline.md) | `/crm/pipeline` | `CrmOpportunities.tsx`<br>`CrmProspects.tsx`<br>`CrmPipeline.tsx`<br>`PipelineCuts.tsx`<br>`CutAnalytics.tsx` | Prospección, embudo comercial y cortes manuales o semanales. La fase que se usa en los cortes nuevos y al vincular eventos se lee del seguimiento del CRM. |
 | [**CRM: Clientes y Matriz de Relación**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/crm_clientes.md) | `/crm/customers` | `CrmCustomers.tsx`<br>`CustomerRelationshipMatrix.tsx`<br>`CustomerDetailDrawer.tsx` | Segmentación A–F y matriz YTD. Ficha compartida con seguimiento local de prospectos actualmente vinculados para el piloto, todavía desactivado. |
 | [**CRM: Contactos y Sincronización de Correo**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/crm_contactos_mails.md) | `/crm/contacts` | `CrmContactsView.tsx`<br>`CrmContacts.tsx`<br>`CrmContactDetail.tsx`<br>`CrmEmails.tsx`<br>`ProspectActivities.tsx` | Directorio, timeline cronológico por horas y sincronización de correo con Microsoft Graph. Ciclo de borradores y envíos con estados transitorios (`sent_pending`, `send_unconfirmed`), badges preventivos y conciliación determinista por `ImmutableId`. |
-| [**Complemento de Outlook para CRM**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/complemento_outlook_crm.md) | `/outlook-addin` | `OutlookAddinSession.tsx`<br>`OutlookAddinPage.tsx`<br>`outlook-addin.service.ts`<br>`email-identity.service.ts` | Add-in Office.js para registrar correos en el CRM desde Outlook. Autenticación JWT integrada sin expulsión del iframe, control estricto de cartera comercial (`customerScope`), tipificación en 5 categorías y conversión de `ewsId` a `ImmutableId` inmutable. |
+| [**Complemento de Outlook para CRM**](file:///c:/proyectos/webapp_dts/docs/vistas/03_crm/complemento_outlook_crm.md) | `/outlook-addin` | `OutlookAddinSession.tsx`<br>`OutlookAddinPage.tsx`<br>`outlook-addin.service.ts`<br>`email-identity.service.ts` | Registro de correos desde Outlook con sesión JWT, control de cartera (`customerScope`), cinco categorías e identidad estable del mensaje. El selector lee los datos de la oferta de `sales_quotes` y su fase de `crm_offer_followups`. |
 
 ---
 
@@ -170,6 +170,10 @@ Prueba real de Classic 1.1.2: dos aperturas correctas del mismo correo, con Outl
 
 Actualización posterior del 20/10/2026: el usuario aprueba los adjuntos tras editar, el correo preparado desde CRM y las pruebas del segundo usuario. Queda completada la lista principal de aceptación de Outlook. No consta confirmación específica de nombres de adjuntos muy largos, selección entre varias copias del mensaje o escenarios con múltiples cuentas; se conservan como cobertura adicional no verificada. Se conservan las validaciones anteriores de apertura/respuestas, movimiento entre carpetas, adjuntos y borrado exclusivo del CRM.
 
+
+## Seguimiento de ofertas y sincronización con Business Central (01/12/2026)
+
+[Ventas → Ofertas](02_ventas/ofertas_comerciales.md), [Oportunidades y Cortes](03_crm/crm_pipeline.md), [Contactos](03_crm/crm_contactos_mails.md) y el [complemento de Outlook](03_crm/complemento_outlook_crm.md) usan `crm_offer_followups` para consultar la fase. El usuario confirmó las pruebas locales de ofertas, cortes, complemento y vinculación de eventos, y la validación del workflow publicado. La [nota técnica](../actualizaciones/2026-12-01-seguimiento-ofertas-crm-y-n8n.md) recoge los pendientes de la retirada de tablas y campos antiguos.
 
 ## Cierre de las pruebas principales de Outlook (20/10/2026)
 

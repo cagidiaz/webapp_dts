@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { getAllQuotes, getQuoteById, updateCrmQuote, type SalesQuote } from '../../api/quotes';
+import { useInfiniteQuery, useQuery, keepPreviousData } from '@tanstack/react-query';
+import { getAllQuotes, getQuoteById, OFFER_PHASES, type SalesQuote } from '../../api/quotes';
 import { getCustomerSalespersons } from '../../api/customers';
-import { formatCurrency, formatNumber } from '../../api/formatters';
+import { formatCurrency, formatNumber, offerDateInputValue } from '../../api/formatters';
 import { 
   Search, FileText, Euro, ArrowUpDown, 
   ChevronUp, ChevronDown, Sparkles, BarChart3, Calendar, CalendarClock,
-  AlertTriangle, ChevronLeft, ChevronRight, Check, X, Clock, HelpCircle, Loader2,
+  AlertTriangle, ChevronLeft, ChevronRight, X, Clock, HelpCircle, Loader2,
   PieChart as PieChartIcon, CheckCircle2, XCircle
 } from 'lucide-react';
 import { KPISkeleton, TableSkeleton, InfoPopover, type InfoBreakdownItem, ExportButton } from '../../components/ui';
@@ -34,8 +34,6 @@ export const QuotesPage: React.FC = () => {
   const { setPageInfo } = useUIStore();
   const { profile } = useAuthStore();
 
-  const queryClient = useQueryClient();
-
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [salespersonFilter, setSalespersonFilter] = useState('');
@@ -46,7 +44,7 @@ export const QuotesPage: React.FC = () => {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [yearFilter, setYearFilter] = useState<string>(new Date().getFullYear().toString());
+  const [yearFilter, setYearFilter] = useState('');
   const [showCharts, setShowCharts] = useState(true);
 
   // Estados para Filtro de Cierre Previsto (Opción 1)
@@ -56,14 +54,10 @@ export const QuotesPage: React.FC = () => {
   const [cierreMode, setCierreMode] = useState<'all' | 'none' | 'overdue' | 'months'>('all');
   const [selectedMonths, setSelectedMonths] = useState<number[]>([]);
 
-  // Estado editable en drawer
-  const [editingCierreDate, setEditingCierreDate] = useState<string>('');
-  const [isSavingCierre, setIsSavingCierre] = useState(false);
-
   const currentYear = new Date().getFullYear();
   const availableYears = useMemo(() => {
     const list = [];
-    for (let y = currentYear; y >= 2022; y--) {
+    for (let y = currentYear; y >= 2025; y--) {
       list.push(y);
     }
     return list;
@@ -161,37 +155,6 @@ export const QuotesPage: React.FC = () => {
     queryFn: () => getQuoteById(selectedQuoteId!),
     enabled: !!selectedQuoteId,
   });
-
-  // Sincronizar fecha en drawer cuando se cargue la oferta
-  useEffect(() => {
-    if (selectedQuote) {
-      setEditingCierreDate(selectedQuote.cierreprev_date ? selectedQuote.cierreprev_date.split('T')[0] : '');
-    }
-  }, [selectedQuote]);
-
-  // Mutación para guardar fecha de cierre previsto directamente desde el Drawer
-  const updateCierreMutation = useMutation({
-    mutationFn: async ({ id, date }: { id: string; date: string | null }) => {
-      return updateCrmQuote(id, { cierreprev_date: date, ...(selectedQuote?.followup_version ? { followup_version: selectedQuote.followup_version } : {}) });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales-quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['quote-detail', selectedQuoteId] });
-      setIsSavingCierre(false);
-    },
-    onError: () => {
-      setIsSavingCierre(false);
-    }
-  });
-
-  const handleSaveCierreDate = () => {
-    if (!selectedQuoteId) return;
-    setIsSavingCierre(true);
-    updateCierreMutation.mutate({
-      id: selectedQuoteId,
-      date: editingCierreDate ? editingCierreDate : null
-    });
-  };
 
   const handleSort = (key: string) => {
     if (sortBy === key) {
@@ -878,9 +841,7 @@ export const QuotesPage: React.FC = () => {
                   onChange={(e) => setStateFilter(e.target.value)}
                 >
                   <option value="">Todos</option>
-                  <option value="Enviada">Enviada</option>
-                  <option value="Ganada">Ganada</option>
-                  <option value="Perdida">Perdida</option>
+                  {OFFER_PHASES.map(phase => <option key={phase.id} value={phase.id}>{phase.label}</option>)}
                 </select>
               </div>
 
@@ -893,11 +854,9 @@ export const QuotesPage: React.FC = () => {
                   onChange={(e) => setProbabilityFilter(e.target.value)}
                 >
                   <option value="">Todas</option>
-                  <option value="10">10%</option>
-                  <option value="30">30%</option>
-                  <option value="50">50%</option>
-                  <option value="75">75%</option>
-                  <option value="90">90%</option>
+                  {OFFER_PHASES.map(({ probability }) => probability).sort((a, b) => a - b).map(probability => (
+                    <option key={probability} value={probability}>{probability}%</option>
+                  ))}
                 </select>
               </div>
 
@@ -1431,34 +1390,10 @@ export const QuotesPage: React.FC = () => {
                   </span>
                 </div>
                 <div>
-                  <label className="text-gray-400 font-medium mb-1 flex items-center justify-between">
-                    <span>Cierre Previsto (CRM):</span>
-                    {editingCierreDate !== (selectedQuote.cierreprev_date ? selectedQuote.cierreprev_date.split('T')[0] : '') && (
-                      <span className="text-[10px] text-amber-500 font-semibold animate-pulse">Sin guardar</span>
-                    )}
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <input 
-                      type="date" 
-                      disabled
-                      value={editingCierreDate}
-                      onChange={(e) => setEditingCierreDate(e.target.value)}
-                      className="w-full bg-white dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-xs rounded-lg p-1.5 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveCierreDate}
-                      disabled
-                      className="p-1.5 rounded-lg bg-dts-primary hover:bg-dts-primary/90 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                      title="Guardar Cierre Previsto"
-                    >
-                      {isSavingCierre ? (
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      ) : (
-                        <Check size={14} />
-                      )}
-                    </button>
-                  </div>
+                  <span className="text-gray-400 block font-medium">Cierre Previsto (CRM):</span>
+                  <span className="font-bold text-gray-900 dark:text-white mt-0.5 block">
+                    {offerDateInputValue(selectedQuote.cierreprev_date).split('-').reverse().join('/') || '---'}
+                  </span>
                 </div>
               </div>
             </div>

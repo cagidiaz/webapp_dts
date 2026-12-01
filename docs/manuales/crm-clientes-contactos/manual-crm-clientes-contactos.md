@@ -1,7 +1,7 @@
 # Manual de usuario | CRM Clientes y Contactos
 
 **dTS Instruments · Guía práctica desde cero**  
-Edición 1.22 · 24 de noviembre de 2026 · Uso interno
+Edición 1.23 · 1 de diciembre de 2026 · Uso interno
 
 Este manual explica qué hacer, dónde pulsar y cómo comprobar el resultado. Está pensado para usuarios sin experiencia previa con un CRM. Las capturas proceden de la aplicación real, consultada el 19/10/2026; los nombres, importes y contadores cambiarán con el uso. Los diagramas son explicativos y no representan pantallas adicionales. La edición 1.2 añade contactos compactos, segmentos y potencialidad anual y una referencia diferenciada a Ventas-Clientes; no presenta las capturas antiguas como pantallas nuevas. Los esquemas de agenda y formulario incorporados el 22/10/2026 reflejan la nueva distribución; las capturas del 19/10 son una referencia de la edición anterior.
 
@@ -730,7 +730,7 @@ La barra combina dos preguntas distintas: «¿de qué oferta?» y «¿qué clase
 
 Pulsa la etiqueta de categoría de la tarjeta, elige la correcta y espera a que se guarde. También está disponible en Timeline. Es una clasificación del registro del CRM; no mueve el email a una carpeta de Outlook.
 
-**Cierre/Aceptación no es una etiqueta neutra:** en el seguimiento anterior, un correo de cierre vinculado a una oferta puede actualizarla a Ganada. En el seguimiento nuevo gestionado desde la app, el cierre exige su procedimiento y motivo. Utiliza la categoría solo cuando refleje el contenido real del mensaje.
+**Cierre/Aceptación** clasifica el correo y conserva la fase de la oferta. Para marcar la oferta como **Ganada**, abre su ficha en el CRM e indica el motivo de cierre.
 
 ### 5.13 Registrar un correo desde el complemento de Outlook
 
@@ -866,14 +866,9 @@ Esta pestaña consulta propuestas asociadas a la persona. **Las ofertas se crean
 5. Comprueba el resultado después de guardar o del guardado automático del campo.
 6. Registra interacciones y próxima acción con fecha cuando estén disponibles.
 
-#### Dos presentaciones que pueden convivir
+#### Fases y probabilidad
 
-| Presentación | Qué reconocerás | Cómo actuar |
-| --- | --- | --- |
-| Seguimiento anterior | Borrador, Enviada, En Negociación, Ganada y Perdida. | Usa sus campos existentes; no presupongas que tiene las reglas del nuevo seguimiento. |
-| Seguimiento desde la app | Seis fases abiertas, de Preliminar a Aceptada; consulta de cerradas y vistas disponibles según configuración. | Probabilidad automática; nota para el cambio y motivo obligatorio en el cierre. |
-
-En el nuevo seguimiento: Preliminar 5%, Presentada 20%, Evaluación 35%, Negociación 55%, Aprobación 75% y Aceptada 90%. Ganada es 100% y Perdida 0%. Aceptada sigue abierta: no equivale por sí misma al cierre Ganada.
+El seguimiento aparece igual aquí y en **Oportunidades**. Las fases abiertas y sus probabilidades son Preliminar 5%, Presentada 20%, Evaluación 35%, Negociación 55%, Aprobación 75% y Aceptada 90%. Ganada es 100% y Perdida 0%. Aceptada sigue siendo una fase abierta.
 
 El importe ponderado es importe por probabilidad dividido entre 100. Ejemplo didáctico: 10.000 euros al 55% son 5.500 euros de previsión, no una venta ya realizada.
 
@@ -898,7 +893,7 @@ En el nuevo seguimiento, Ganada y Perdida se consultan fuera de las columnas abi
 
 **Motivos de Perdida:** precio, servicio, financiación / condiciones de pago, relación cliente, producto, capacidad de producción, compromiso con otros, falta de financiación y documentación / certificados. No se utiliza «Otros» como sustituto de una clasificación útil.
 
-La fase, el tipo de oferta y el cierre previsto son datos esenciales del seguimiento acordado. Los datos económicos y maestros importados no se corrigen desde esta ficha. Si aparece una ficha de consulta o un error de versión, recarga antes de intentar guardar; otra persona o sincronización puede haber actualizado el registro.
+La fase, el tipo de oferta y el cierre previsto son datos esenciales del seguimiento. Los datos económicos y maestros se corrigen en Business Central. Si aparece un error de versión, recarga la ficha para consultar la edición más reciente antes de volver a guardar.
 
 La vista global Oportunidades y sus cortes históricos se explican en los apartados 6.4 a 6.7.
 
@@ -946,7 +941,7 @@ La vista **CRM - Oportunidades** reúne la prospección, el seguimiento de ofert
 3. Usa los controles **Tablero** y **Tabla** para cambiar la presentación cuando estén disponibles.
 4. Selecciona un registro para consultar su detalle; solo modifica campos para los que tengas acceso.
 
-Las ofertas se crean en Business Central y llegan por sincronización. La vista no crea presupuestos nuevos. La información de seguimiento puede depender de la configuración de la oferta y de su fuente; si aparece en modo de consulta, no fuerces una modificación ni supongas que la sincronización ha fallado.
+Las ofertas se crean en Business Central y llegan por sincronización. Una oferta nueva desde 2025, con contacto válido, empieza con el seguimiento comercial vacío. Completa la fase, el tipo y el cierre previsto desde la ficha del CRM. Si ves la ficha en modo de consulta, comprueba los permisos o comunica el número de oferta a Administración. Un cambio de importe en Business Central se refleja en la ficha y conserva lo que ya registraste en el CRM.
 
 ### 6.5 trabajar las ofertas
 
@@ -962,7 +957,7 @@ En el seguimiento nuevo las columnas abiertas son Preliminar, Presentada, Evalua
 
 #### Interpretar las fechas previstas de cierre
 
-Pulsa el número de **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban y mostrar solo las ofertas abiertas del grupo elegido. Se mantienen visibles todas las columnas y los demás filtros se aplican conjuntamente. Pulsa **Eliminar filtros** para limpiar el grupo, la búsqueda, el comercial y el tipo, y volver al año actual.
+Pulsa **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban con las ofertas abiertas del grupo elegido. También puedes elegir ese grupo en la fila de filtros para aplicarlo a la tabla. El filtro **Año** empieza en **Todos** y ofrece ejercicios desde 2025 hasta el actual. Pulsa **Eliminar filtros** en la misma fila para limpiar la selección y volver a **Todos**. En **Ventas → Ofertas**, el filtro **Año** empieza igual y puedes consultar o exportar los resultados.
 
 El indicador **Fecha de cierre previsto** cuenta las ofertas abiertas en tres grupos:
 
@@ -1003,6 +998,8 @@ El propietario, Admin y Dirección pueden editar dentro de los permisos disponib
 
 
 Un corte es una fotografía de la cartera en un momento concreto. Permite comparar periodos sin confundir la situación actual con la que existía cuando se capturó. Los importes del informe se presentan sin IVA y cada usuario consulta los datos autorizados.
+
+Los cortes nuevos guardan el importe del documento, el seguimiento que figura en el CRM y la próxima acción, que sale del primer evento pendiente con fecha. Los cortes publicados conservan sus datos originales. Consulta **Calidad de datos** para localizar ofertas con el seguimiento vacío.
 
 #### Consultar o descargar un corte
 
@@ -1139,7 +1136,7 @@ Este manual se ha contrastado con el código del proyecto y con consultas de las
 
 **Capturas reales:** Directorio de Clientes, Matriz de Relación, Directorio de Contactos, Informe Histórico, Información, Timeline, Eventos, formulario de Nueva Actividad, Emails, menú de Outlook y formulario de redacción. Contienen información interna y deben distribuirse dentro de la empresa. Los diagramas se han creado específicamente como ayudas de formación.
 
-**Disponibilidad:** la ficha lateral de cliente y Prospección dependen de acceso habilitado. La pestaña Ofertas conserva la convivencia entre el seguimiento anterior y el nuevo. Las instrucciones explican cómo reconocerlos; no se afirma que todas las cuentas utilicen ya el mismo flujo.
+**Disponibilidad:** la ficha lateral de cliente, Prospección y Oportunidades dependen de los permisos de cada cuenta. Contactos, Oportunidades y Ventas consultan el mismo seguimiento. Puedes editarlo desde el CRM cuando la oferta tenga seguimiento APP y tu cuenta disponga del permiso correspondiente.
 
 #### Revisión 1.1 - 22/10/2026
 
@@ -1253,11 +1250,11 @@ En la parte superior de cada fase aparecen el número de ofertas y **Ofertado: i
 
 #### Correos e historial de ofertas
 
-Al registrar un correo desde el complemento de Outlook, selecciona la empresa, el contacto y, si corresponde, la oferta. Revisa la selección y registra el mensaje. En la ficha del contacto, abre Emails y utiliza el filtro de oferta para localizarlo. Los correos con una oferta guardada también se incorporan al historial CRM de esa oferta, respetando la cartera y los permisos de acceso.
+Al registrar un correo desde el complemento de Outlook, selecciona la empresa, el contacto y, si corresponde, la oferta. Tanto al detectar la empresa como al seleccionarla a mano, el selector muestra la fase del CRM. Puedes elegir una oferta marcada como **Sin fase**. Revisa la selección y registra el mensaje. En la ficha del contacto, abre **Emails** y utiliza el filtro de oferta para localizarlo. El correo también se puede consultar desde el historial de la oferta. La fase se conserva al registrar el correo.
 
 Las ofertas gestionadas desde la app permiten editar su seguimiento con los permisos correspondientes; las gestionadas desde Business Central mantienen su seguimiento en solo lectura. Las notas de cambio de fase y la auditoría se conservan protegidas. Los registros que solo existan en el historial anterior se conservan en la base de datos, pero no se han incorporado automáticamente al historial nuevo. Si falta un correo, comunica el caso al administrador antes de volver a vincularlo.
 
-La vinculación de eventos con oportunidades está implementada para pruebas locales. El SQL de la columna y el índice se ha ejecutado y comprobado en la base compartida; las ofertas vuelven a aparecer según confirmó el usuario. Las pruebas funcionales de la vinculación siguen pendientes antes de comunicar su disponibilidad en producción.
+La vinculación de eventos con oportunidades se comprobó en la aplicación local. La disponibilidad de esta versión en producción depende de la versión desplegada.
 
 #### Vincular eventos con ofertas
 
@@ -1265,7 +1262,7 @@ Desde la ficha de un contacto, abre Eventos y crea una actividad. En **Oferta vi
 
 Para vincular o corregir un evento existente, abre su formulario de edición, cambia la oferta seleccionada y guarda. Para quitar la relación, selecciona **Sin oferta vinculada**; el evento se conserva. El propietario, Admin o Dirección pueden cambiar el vínculo conforme a los permisos y el ámbito de datos. Una oferta ya cerrada conserva los eventos vinculados previamente, pero no se ofrece para nuevas vinculaciones.
 
-En la ficha de la oferta, **Historial de eventos** reúne en una lista cronológica los eventos vinculados, los cambios de fase y los correos disponibles en el historial CRM. Cada tarjeta muestra el tipo al principio y ocupa una línea. Pulsa un evento para abrir su formulario; pulsa un cambio o correo histórico para consultar su detalle. La **próxima acción** se calcula con el evento pendiente que tenga la fecha más próxima. Los eventos sin fecha no determinan esa acción; si no hay ninguno pendiente con fecha, aparece **Sin próxima acción programada**. Al completar un evento se recalcula el siguiente. Las ofertas de fuente BC mantienen sus campos de seguimiento en solo lectura.
+En la ficha de la oferta, **Historial de eventos** reúne los eventos vinculados, los cambios de fase y los correos disponibles. Pulsa un evento para abrir su formulario o un registro histórico para consultar su detalle. La **próxima acción** es el evento pendiente que tenga la fecha más próxima. Si falta un evento pendiente con fecha, aparece **Sin próxima acción programada**. Al completar un evento se recalcula el siguiente. Puedes vincular un evento nuevo a una oferta abierta o sin fase de la empresa del contacto. Cerrar la oferta después conserva el vínculo.
 
 El botón **Crear evento** está en la misma línea del título del historial. Si abres la oferta desde Oportunidades, elige un contacto de la empresa y continúa: se abre el formulario de actividad con la oferta preseleccionada. Si abres la oferta desde la ficha de un contacto, se utiliza ese contacto directamente. No se ofrecen nuevas vinculaciones en una oferta cerrada. Al guardar, revisa que el evento aparezca en el historial.
 

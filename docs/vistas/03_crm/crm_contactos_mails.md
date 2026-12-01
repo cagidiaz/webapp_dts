@@ -28,7 +28,7 @@ Para unificar la trazabilidad del proceso comercial y sincronizar el Add-in de O
 | `CIERRE_ACEPTACION` | **Cierre/Aceptación** | `CheckCircle2` | Esmeralda (`#059669`) | Aceptación formal de la oferta, adjudicación o confirmación de pedido. |
 
 > **Comportamiento Automático de Cierre:**  
-> Al registrar o modificar un correo con la tipología `CIERRE_ACEPTACION` vinculándolo a una oferta (`quoteDocumentNo`), el sistema actualiza automáticamente el estado de la oferta comercial en el CRM a **`ganada`** (100% de probabilidad de éxito), siempre que no pertenezca al piloto de ofertas con gestión manual de motivo de cierre.
+> La tipología `CIERRE_ACEPTACION` clasifica el correo y conserva la fase de la oferta. El cierre se registra en la ficha de oferta con su motivo comercial.
 
 ---
 
@@ -397,15 +397,17 @@ La pestaña Eventos de Contactos Prospectos presenta las mismas tipologías y fi
 
 El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen; el seguimiento de fuente BC continúa en solo lectura.
 
-Comprobación automática inicial: compilación backend y 40 pruebas. La vinculación de eventos se implementó posteriormente para pruebas locales; su validación funcional y despliegue siguen pendientes.
+Comprobación automática inicial: compilación backend y 40 pruebas. El usuario confirmó posteriormente la vinculación de eventos en la app local.
 
 ### Eventos vinculados a ofertas 12 de noviembre de 2026
 
 El formulario de creación y edición de actividades del contacto muestra **Oferta vinculada (opcional)** y consulta las ofertas abiertas de la empresa. Se requiere contacto para asociar una oferta y se permite elegir una sola. Una coincidencia con el título solo propone la oferta y exige confirmación. Se puede corregir o quitar el vínculo sin borrar el evento; la relación se conserva si la oferta se cierra posteriormente.
 
+La fase que determina qué ofertas se pueden vincular viene de `crm_offer_followups`. Se pueden elegir ofertas abiertas o sin fase. Las ganadas, perdidas, canceladas o rechazadas quedan fuera de las nuevas vinculaciones. La empresa de la oferta se comprueba en `sales_quotes` y debe coincidir con la del contacto. El usuario confirmó que la vinculación funciona después de la migración.
+
 La ficha de oferta incorpora **Historial de eventos**, que reúne cronológicamente los eventos vinculados y los cambios y correos disponibles en el historial CRM. Cada registro muestra su tipo en una línea compacta; pulsar un evento abre el formulario compartido y pulsar un registro histórico muestra su detalle. El botón **Crear evento**, junto al título, abre el formulario con la oferta preseleccionada: desde Oportunidades se selecciona antes un contacto de la empresa; desde la ficha de contacto se utiliza ese contacto. La próxima acción corresponde al primer evento pendiente con fecha. Los cortes nuevos usan esa acción y los ya publicados se conservan.
 
 Técnicamente la relación se guarda en `crm_activities.oferta_vinculada`, identifica la oferta por número y no modifica tablas sincronizadas con Business Central. Los campos de seguimiento de ofertas BC siguen siendo de solo lectura. El propietario del evento, Admin y Dirección pueden cambiar la relación dentro de su ámbito. El selector y los endpoints verifican empresa, contacto, cartera y estado de la oferta.
 
-Estado: código trasladado a la carpeta local, compilaciones frontend/backend y 59 pruebas específicas superadas. El usuario ejecutó el SQL y se verificaron la columna y el índice en la base compartida; confirmó que las ofertas vuelven a cargar. Quedan pendientes las pruebas funcionales de la vinculación y de permisos antes de producción y la revisión de la limpieza definitiva de datos antiguos.
+El usuario confirmó la vinculación tras migrar la lectura al seguimiento del CRM. Queda por comprobar la versión desplegada y revisar los datos históricos antes de retirar el esquema antiguo.
 El formulario de oferta se ha estrechado 50 píxeles respecto al tamaño anterior. La cabecera reúne importe original, previsión ponderada y probabilidad de éxito en solo lectura; los parámetros comerciales usan dos columnas. El contacto del comprador ocupa una línea con iconos de correo y teléfono cuando existen y permite abrir su ficha. Se retiró el campo de observaciones del formulario sin eliminar sus datos. Los formularios ocultos de planificación y de creación manual antigua se han retirado del código de estas fichas.

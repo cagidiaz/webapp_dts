@@ -3,11 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
-import { OfferSourceContext } from './offer-source-context';
 import { CreatePipelineCutDto } from './pipeline-cuts.dto';
 import { lastWeeklyCut } from './cut-schedule';
-import { compareCutRows, cutReports } from './cut-analytics';
-import { loadOfferContacts } from './offer-contacts';
+import { compareCutRows, cutReports, FOLLOWUP_CUT_RULES } from './cut-analytics';
+import { nextOfferEvents, offerBuyerDisplay, offerBuyerSelect, offerDocumentSelect, offerFollowupDetail, offerFollowupSelect } from './offer-read-model';
 import { hasOpportunitiesAccess } from '../prospects/opportunities-individual-access';
 
 export function csvCell(value: unknown) {
@@ -69,7 +68,7 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
   }
   async reports(userId:string,id:string) {
     const detail=await this.detail(userId,id);
-    return cutReports(detail.rows,detail.cut.captured_at!);
+    return cutReports(detail.rows, detail.cut.captured_at!, detail.cut.rules_version);
   }
   async compare(userId:string,id:string,baselineId:string) {
     if(id===baselineId)throw new BadRequestException('Selecciona dos cortes distintos.');
@@ -128,26 +127,54 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
         const locked=await tx.crm_pipeline_cuts.updateMany({where:{id,lease_token:token,status:'RUNNING'},data:{lease_until:new Date(now.getTime()+300000)}});
         if(locked.count!==1)throw new Error('Ejecución sustituida');
         const [clock]=await tx.$queryRaw<Array<{instant:Date}>>`SELECT transaction_timestamp() AS instant`;
-        const local=await tx.crm_offer_followups.findMany();
-        const events=await tx.crm_activities.findMany({where:{oferta_vinculada:{not:null},type:{not:'EMAIL'},is_completed:false,due_date:{not:null}},select:{oferta_vinculada:true,title:true,due_date:true,time_scheduled:true},orderBy:[{due_date:'asc'},{time_scheduled:'asc'},{id:'asc'}]});
-        const source=new OfferSourceContext(await loadOfferContacts(tx,local),events);
-        const offers=await tx.sales_quotes.findMany({include:{customer:{select:{name:true}},sales_quotes_crm:true}});
+        const followups = await tx.crm_offer_followups.findMany({
+          select: { ...offerFollowupSelect, document_no: true, contact: { select: offerBuyerSelect } },
+        });
+        const byDocument = new Map(followups.map(followup => [followup.document_no, followup]));
+        const nextEvents = await nextOfferEvents(tx);
+        const offers = await tx.sales_quotes.findMany({
+          select: { ...offerDocumentSelect, customer: { select: { name: true } } },
+        });
         const prospects=await tx.crm_prospects.findMany({include:{linked_client:{select:{client_id:true,name:true}}}});
         const json=(value:any)=>JSON.parse(JSON.stringify(value));
         const rows:Prisma.crm_pipeline_cut_rowsCreateManyInput[]=[];
-        for(const quote of offers) {
-          const effective=source.overlay(quote),followup=source.records.get(quote.document_no);
-          const missing=['estado_oferta','oferta_type','cierreprev_date'].filter(field=>!effective[field]);
-          rows.push({cut_id:id,entity_type:'OFFER',entity_key:quote.document_no,owner_id:null,salesperson_code:quote.salesperson_code,phase:effective.estado_oferta,source:effective.followup_source,amount:quote.amount,probability:effective.probabilidad_exito,payload:json({...effective,customer_name:quote.customer?.name,missing_fields:missing,imported_updated_at:quote.updated_at})});
+        for (const { customer, ...quote } of offers) {
+          const followup = byDocument.get(quote.document_no) ?? null;
+          const effective = offerFollowupDetail(followup);
+          const next = nextEvents.get(quote.document_no);
+          rows.push({
+            cut_id: id, entity_type: 'OFFER', entity_key: quote.document_no, owner_id: null,
+            salesperson_code: quote.salesperson_code, phase: effective.estado_oferta,
+            source: effective.followup_source ?? 'BC', amount: quote.amount, probability: effective.probabilidad_exito,
+            payload: json({
+              ...quote, ...effective, ...offerBuyerDisplay(followup?.contact),
+              customer_name: customer?.name, imported_updated_at: quote.updated_at,
+              missing_fields: followup ? [] : ['seguimiento CRM'],
+              proxima_accion: next?.title ?? null, fecha_proxima_accion: next?.due_date ?? null,
+            }),
+          });
+          byDocument.delete(quote.document_no);
         }
-        const documents=new Set(offers.map(quote=>quote.document_no));
-        for(const local of source.records.values()) if(!documents.has(local.document_no)) rows.push({cut_id:id,entity_type:'OFFER',entity_key:local.document_no,owner_id:null,phase:local.estado_oferta,source:'APP',amount:null,probability:local.probabilidad_exito,payload:json({...local,missing_bc:true,missing_fields:['importe','cliente BC']})});
+        for (const followup of byDocument.values()) {
+          if (followup.source !== 'APP') continue;
+          const effective = offerFollowupDetail(followup);
+          const next = nextEvents.get(followup.document_no);
+          rows.push({
+            cut_id: id, entity_type: 'OFFER', entity_key: followup.document_no,
+            owner_id: null, phase: effective.estado_oferta, source: 'APP', amount: null,
+            probability: effective.probabilidad_exito,
+            payload: json({
+              ...effective, ...offerBuyerDisplay(followup.contact), missing_bc: true, missing_fields: ['importe', 'cliente BC'],
+              proxima_accion: next?.title ?? null, fecha_proxima_accion: next?.due_date ?? null,
+            }),
+          });
+        }
         for(const prospect of prospects) rows.push({cut_id:id,entity_type:'PROSPECT',entity_key:prospect.id,owner_id:prospect.owner_id,phase:prospect.archived_at?'Archivado':prospect.converted_at?'Convertido':`Fase ${prospect.phase}`,source:'APP',payload:json(prospect)});
         for(let start=0;start<rows.length;start+=500)await tx.crm_pipeline_cut_rows.createMany({data:rows.slice(start,start+500)});
         const count=await tx.crm_pipeline_cut_rows.count({where:{cut_id:id}});
         if(count!==rows.length)throw new Error('Recuento no conciliado');
         await tx.crm_pipeline_cut_events.create({data:{cut_id:id,event:'PUBLISHED',detail:`Captura conciliada: ${count} registros; ${offers.length} ofertas sincronizadas y ${prospects.length} prospectos. Las ofertas APP sin fila BC se conservan sin importe.`}});
-        await tx.crm_pipeline_cuts.update({where:{id},data:{status:'PUBLISHED',captured_at:clock.instant,row_count:count,lease_token:null,lease_until:null,retry_at:null}});
+        await tx.crm_pipeline_cuts.update({where:{id},data:{status:'PUBLISHED',rules_version:FOLLOWUP_CUT_RULES,captured_at:clock.instant,row_count:count,lease_token:null,lease_until:null,retry_at:null}});
       },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,timeout:120000,maxWait:10000});
     } catch {
       const run=await this.prisma.crm_pipeline_cuts.findUnique({where:{id}});

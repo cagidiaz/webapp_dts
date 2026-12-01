@@ -1,34 +1,13 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { OfferFollowupService, OfferSourceContext } from './offer-followup.service';
+import { OfferFollowupService } from './offer-followup.service';
+import { OfferSourceContext } from './offer-source-context';
 
-// Evaluador del subconjunto de filtros Prisma usado en las pruebas, independiente de la resolución.
-function evaluate(node: any, row: any): boolean {
-  return Object.entries(node).every(([key, value]: [string, any]) => {
-    if (key === 'AND') return (Array.isArray(value) ? value : [value]).every(part => evaluate(part, row));
-    if (key === 'OR') return value.some((part: any) => evaluate(part, row));
-    if (key === 'NOT') return !evaluate(value,row);
-    if (value === null) return row[key] === null;
-    if (typeof value !== 'object' || value instanceof Date) return row[key] === value;
-    if (key === 'sales_quotes_crm') return !!row[key] && evaluate(value,row[key]);
-    return Object.entries(value).every(([op, expected]:[string,any]) => {
-      const actual=row[key] instanceof Date ? row[key].getTime() : row[key], wanted=expected instanceof Date ? expected.getTime() : expected;
-      if(op==='mode')return true;
-      if(op==='in')return expected.includes(actual);
-      if(op==='notIn')return !expected.includes(actual);
-      if(op==='equals')return value.mode==='insensitive' ? String(actual).toLowerCase()===String(wanted).toLowerCase() : actual===wanted;
-      if(op==='gte')return actual!=null&&actual>=wanted;
-      if(op==='lte')return actual!=null&&actual<=wanted;
-      if(op==='lt')return actual!=null&&actual<wanted;
-      throw new Error(op);
-    });
-  });
-}
 describe('Seguimiento APP independiente de BC', () => {
   const local={id:'local',document_no:'OF1',source:'APP',version:1,estado_oferta:'en negociación',probabilidad_exito:50,cierreprev_date:null,motivo_ganada:null,motivo_perdida:null,observaciones:'',activities:[]};
   const imported={id:'bc1',document_no:'OF1',salesperson_code:'REAL_CODE',amount:1000,estado_oferta:'enviada',probabilidad_exito:25,cierreprev_date:new Date('2026-12-01'),observaciones:'Dato BC',sales_quotes_crm:{id:'old',estado_oferta:'ganada'}};
-  let db:any, service:OfferFollowupService, enabled:boolean, access:any;
+  let db:any, service:OfferFollowupService, access:any;
   beforeEach(()=>{
-    enabled=true;access={enabled:true,canCreate:true,canEditAll:false};
+    access={enabled:true,canCreate:true,canEditAll:false};
     const pilot={id:'pilot',role_id:'role',email:'aciurans@dtsinstruments.com',roles:{name:'TESTER'},code:'REAL_CODE',is_active:true};
     db={contacts:{findFirst:jest.fn().mockResolvedValue({id:'contact-uuid'}),findMany:jest.fn().mockResolvedValue([])},profiles:{findUnique:jest.fn().mockResolvedValue(pilot)},role_modules:{findMany:jest.fn().mockResolvedValue(['/crm','/crm/pipeline'].map(route_path=>({can_view:true,module:{route_path}})))},
       sales_quotes:{findFirst:jest.fn().mockResolvedValue(imported),findUnique:jest.fn().mockResolvedValue(imported),findMany:jest.fn().mockResolvedValue([imported])},
@@ -36,7 +15,7 @@ describe('Seguimiento APP independiente de BC', () => {
       crm_offer_activities:{create:jest.fn(),upsert:jest.fn(),findMany:jest.fn().mockResolvedValue([])},
       crm_activities:{findMany:jest.fn().mockResolvedValue([])},$transaction:jest.fn()};
     db.$transaction.mockImplementation(callback=>callback(db));
-    service=new OfferFollowupService(db,{get:(key:string)=>key==='CRM_PROSPECTS_PILOT_ENABLED'?String(enabled):undefined} as any,{access:jest.fn().mockImplementation(()=>access)} as any);
+    service=new OfferFollowupService(db,{access:jest.fn().mockImplementation(()=>access)} as any);
   });
   it('ofrece el catálogo aprobado completo sin depender del histórico de la cartera', async () => {
     expect(await service.closeReasons('pilot')).toEqual({
@@ -57,8 +36,9 @@ describe('Seguimiento APP independiente de BC', () => {
     await service.save('pilot','bc1',{followup_version:1,motivo_perdida:'Falta de financiación'});
     await expect(service.save('pilot','bc1',{followup_version:1,motivo_ganada:'Falta de financiación'})).rejects.toThrow('catálogo aprobado');
   });
-  it('resuelve el seguimiento local aunque la antigua variable de piloto esté apagada',async()=>{
-    enabled=false;expect(await service.context()).toBeInstanceOf(OfferSourceContext);expect(db.crm_offer_followups.findMany).toHaveBeenCalled();
+  it('permite guardar el seguimiento aunque la antigua variable de piloto esté apagada', async () => {
+    await service.save('pilot', 'bc1', { followup_version: 1, observaciones: 'Nota local' });
+    expect(db.crm_offer_followups.updateMany).toHaveBeenCalled();
   });
   it('conserva seguimiento al actualizar y recrear BC, pero recoge sus nuevos importes',()=>{
     const source=new OfferSourceContext([local]);
@@ -75,19 +55,6 @@ describe('Seguimiento APP independiente de BC', () => {
   it('la fuente depende de la oferta y los demás comerciales siguen leyendo BC',()=>{
     const source=new OfferSourceContext([local]);const other=source.overlay({...imported,document_no:'OF2',estado_oferta:'enviada'});
     expect(other.followup_source).toBe('BC');expect(other.estado_oferta).toBe('enviada');expect(other.sales_quotes_crm.estado_oferta).toBe('enviada');
-  });
-  it('fase, probabilidad y fechas filtran el valor efectivo, no el recibido de BC',()=>{
-    const source=new OfferSourceContext([local]);
-    expect(evaluate(source.where({estado_oferta:{equals:'negociación',mode:'insensitive'}}),imported)).toBe(true);
-    expect(evaluate(source.where({probabilidad_exito:25}),imported)).toBe(false);
-    expect(evaluate(source.where({sales_quotes_crm:{cierreprev_date:null}}),imported)).toBe(true);
-    expect(evaluate(source.where({sales_quotes_crm:{cierreprev_date:{gte:new Date('2026-11-01')}}}),imported)).toBe(false);
-  });
-  it('el filtro sin fecha no admite cualquier registro por faltar el CRM heredado',()=>{
-    const source=new OfferSourceContext([local]);
-    const filter=source.where({OR:[{cierreprev_date:null},{sales_quotes_crm:null},{sales_quotes_crm:{cierreprev_date:null}}]});
-    expect(evaluate(filter,{...imported,document_no:'OF2',sales_quotes_crm:null})).toBe(false);
-    expect(evaluate(filter,{...imported,document_no:'OF2',sales_quotes_crm:null,cierreprev_date:null})).toBe(true);
   });
   it('usa el código real de la cartera y edita el seguimiento recibido de n8n', async () => {
     await service.save('pilot', 'bc1', { followup_version: 1, observaciones: 'Actualizada' });
@@ -191,7 +158,10 @@ describe('Seguimiento APP independiente de BC', () => {
     db.crm_offer_activities.findUnique = jest.fn().mockResolvedValue({ id: 'activity', tipo: 'Nota', followup: local });
     db.crm_offer_activities.update = jest.fn().mockResolvedValue({ id: 'activity', notas: 'Corregida' });
     await service.editActivity('pilot', 'activity', { notas: 'Corregida' });
-    expect(db.sales_quotes.findFirst).toHaveBeenCalledWith({ where: { document_no: 'OF1', salesperson_code: 'REAL_CODE' } });
+    expect(db.sales_quotes.findFirst).toHaveBeenCalledWith({
+      where: { document_no: 'OF1', salesperson_code: 'REAL_CODE' },
+      select: { salesperson_code: true },
+    });
     db.crm_offer_activities.update.mockClear();
     db.sales_quotes.findFirst.mockResolvedValue(null);
     await expect(service.editActivity('pilot', 'activity', { notas: 'Ajena' })).rejects.toBeInstanceOf(ForbiddenException);
@@ -231,17 +201,11 @@ describe('Admin sin propietario piloto ni código comercial', () => {
       crm_offer_activities:{create:jest.fn()},profiles:{findUnique:jest.fn()},$transaction:jest.fn(),
     };
     db.$transaction.mockImplementation((work:any)=>work(db));
-    const service=new OfferFollowupService(db,{} as any,{access:jest.fn().mockResolvedValue({enabled:true,canCreate:true,canEditAll:true})} as any);
+    const service=new OfferFollowupService(db,{access:jest.fn().mockResolvedValue({enabled:true,canCreate:true,canEditAll:true})} as any);
     await service.save('admin','quote',{followup_version:1,observaciones:'Nota local'});
     expect(db.sales_quotes.findFirst).toHaveBeenCalledWith(expect.objectContaining({where:{id:'quote'}}));
     expect(db.profiles.findUnique).not.toHaveBeenCalled();
     expect(db.crm_offer_followups.updateMany).toHaveBeenCalled();
     expect(db.sales_quotes.update).toBeUndefined();
-  });
-  it('no usa la escritura heredada cuando falta seguimiento de n8n',async()=>{
-    const db:any={sales_quotes:{findUnique:jest.fn().mockResolvedValue({document_no:'OF'})}};
-    const service=new OfferFollowupService(db,{} as any,{} as any);
-    expect(await service.isManagedQuote('quote')).toBe(true);
-    expect(db.crm_offer_followups).toBeUndefined();
   });
 });

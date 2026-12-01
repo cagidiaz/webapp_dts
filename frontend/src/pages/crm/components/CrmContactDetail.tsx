@@ -1,6 +1,5 @@
 import { EVENT_FILTER_CHIPS } from './eventFilterChips';
 import { EventOfferSelector } from './EventOfferSelector';
-import { OfferLinkedEvents } from './OfferLinkedEvents';
 import { ExpandConclusionsButton } from './ExpandConclusionsButton';
 import { appTabClass, appTabIconClass, appTabListClass } from '../../../components/shared/appTabs';
 import { CalendarInvitationFields, CalendarInvitationMessage, newCalendarInvitation } from './CalendarInvitationFields';
@@ -19,21 +18,19 @@ import { getProspectAccess } from '../../../api/prospects';
 import { 
   updateContactLinkedin, updateContactLocation,
   getCrmActivitiesByContact, createCrmActivity, updateCrmActivity, deleteCrmActivity,
-  getAllCrmQuotes, updateCrmQuote, addQuoteActivity, type CRMQuote,
-  getQuoteActivities,
+  getAllCrmQuotes, type CRMQuote,
   createExchangeDraft, openInOutlook, getExchangeStatus, syncExchangeNow,
   getPreferredOutlookClient, setPreferredOutlookClient, openVerifiedEmailInWeb,
   searchConversationInOutlook, copyEmailSearchToClipboard
 } from '../../../api';
-import { formatCurrency, offerDateInputValue } from '../../../api/formatters';
+import { formatCurrency } from '../../../api/formatters';
 import { 
   ArrowLeft, Phone, Mail, MapPin, Smartphone,
-  Linkedin, Edit2, Check, X, Plus, Calendar, Clock, Percent,
+  Linkedin, Edit2, Check, X, Plus, Calendar, Clock,
   Briefcase, FileText, CheckSquare, Send, User, Activity, Trash2, Video, Users, ExternalLink,
   Copy, CheckCheck, Laptop, Globe, RefreshCw, Building2, PhoneCall,
   ChevronDown, ChevronUp, Info
 } from 'lucide-react';
-import { Drawer } from '../../../components/shared';
 import { EditActivityModal } from './EditActivityModal';
 import { CrmPipeline } from './CrmPipeline';
 import {
@@ -75,14 +72,6 @@ export const cleanActivityDescription = (desc?: string | null): string => {
   clean = clean.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
   return clean;
 };
-
-const STAGES = [
-  { id: 'borrador', label: 'Borrador', color: 'border-t-slate-400 bg-slate-500/5' },
-  { id: 'enviada', label: 'Enviada', color: 'border-t-blue-400 bg-blue-500/5' },
-  { id: 'en negociación', label: 'En Negociación', color: 'border-t-amber-400 bg-amber-500/5' },
-  { id: 'ganada', label: 'Ganada', color: 'border-t-emerald-400 bg-emerald-500/5' },
-  { id: 'perdida', label: 'Perdida', color: 'border-t-rose-400 bg-rose-500/5' }
-];
 
 const EMAIL_TEMPLATES = [
   {
@@ -679,160 +668,11 @@ export const CrmContactDetail: React.FC<CrmContactDetailProps> = ({ contactId, o
     }
   }, [isExchangeConnected, hasPendingDrafts]);
 
-  // CRM Quotes pipeline mutations
-  const updateQuoteMutation = useMutation({
-    mutationFn: async ({ id, data, fromStage, toStage, documentNo }: { id: string; data: any; fromStage: string; toStage: string; documentNo: string }) => {
-      const result = await updateCrmQuote(id, { ...data, ...(crmQuotes.find(quote => quote.id === id)?.followup_version ? { followup_version: crmQuotes.find(quote => quote.id === id)!.followup_version } : {}) });
-      try {
-        await addQuoteActivity(id, {
-          tipo: 'Sistema',
-          notas: `Cambio de estado automático [${fromStage} -> ${toStage}]`,
-          fecha: new Date().toISOString(),
-          hecho: true
-        });
-      } catch (err) {
-        console.error("Error al registrar actividad del cambio de estado en la oferta:", err);
-      }
-      try {
-        await createCrmActivity({
-          contactId,
-          clientId: contact?.client_id,
-          type: 'NOTE',
-          title: `Cambio de estado: Oferta ${documentNo}`,
-          description: `Se ha cambiado el estado de la oferta de [${fromStage}] a [${toStage}]`
-        });
-      } catch (err) {
-        console.error("Error al registrar actividad del cambio de estado en el contacto:", err);
-      }
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contactCrmQuotes', contactId] });
-      queryClient.invalidateQueries({ queryKey: ['crmActivitiesByContact', contactId] });
-      queryClient.invalidateQueries({ queryKey: ['crm-quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['crm-quotes-kpis'] });
-    }
-  });
-
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-
-  const handleDragStart = (e: React.DragEvent, id: string) => {
-    e.dataTransfer.setData('text/plain', id);
-    setTimeout(() => {
-      setDraggingId(id);
-    }, 0);
-  };
-
-  const handleDragEnd = () => {
-    setDraggingId(null);
-  };
-
-  const handleDrop = async (e: React.DragEvent, targetStage: string) => {
-    e.preventDefault();
-    const id = e.dataTransfer.getData('text/plain');
-    if (!id) return;
-    setDraggingId(null);
-
-    const quote = crmQuotes.find(q => q.id === id);
-    if (!quote) return;
-
-    const currentStage = (quote.estado_oferta || '').toLowerCase().trim();
-    const targetStageLower = targetStage.toLowerCase().trim();
-
-    if (currentStage === targetStageLower) return;
-
-    let prob = quote.probabilidad_exito;
-    if (targetStageLower === 'borrador') prob = 10;
-    else if (targetStageLower === 'enviada') prob = 25;
-    else if (targetStageLower === 'en negociación') prob = 50;
-    else if (targetStageLower === 'ganada') prob = 100;
-    else if (targetStageLower === 'perdida') prob = 0;
-
-    updateQuoteMutation.mutate({
-      id: quote.id,
-      data: {
-        estado_oferta: targetStageLower,
-        probabilidad_exito: prob
-      },
-      fromStage: (quote.estado_oferta || 'borrador').toUpperCase(),
-      toStage: targetStageLower.toUpperCase(),
-      documentNo: quote.document_no
-    });
-  };
-
-  // Drawer detail CRM Quote
-  const [selectedQuote, setSelectedQuote] = useState<CRMQuote | null>(null);
-  const [isQuoteDrawerOpen, setIsQuoteDrawerOpen] = useState(false);
-  const { data: quoteActivities = [] } = useQuery({
-    queryKey: ['crm-quote-activities', selectedQuote?.id, profile?.id],
-    queryFn: () => getQuoteActivities(selectedQuote!.id),
-    enabled: !!selectedQuote,
-  });
-
+  const [quoteToOpen, setQuoteToOpen] = useState<CRMQuote | null>(null);
+  const clearQuoteToOpen = useCallback(() => setQuoteToOpen(null), []);
   const openQuoteDrawer = (quote: CRMQuote) => {
-    setSelectedQuote(quote);
-    setIsQuoteDrawerOpen(true);
-  };
-
-  const handleStageChange = (newStage: string) => {
-    if (!selectedQuote) return;
-
-    let prob = selectedQuote.probabilidad_exito;
-    const stage = newStage.toLowerCase();
-    if (stage === 'borrador') prob = 10;
-    else if (stage === 'enviada') prob = 25;
-    else if (stage === 'en negociación') prob = 50;
-    else if (stage === 'ganada') prob = 100;
-    else if (stage === 'perdida') prob = 0;
-
-    const newWeighted = ((selectedQuote.amount || 0) * prob) / 100;
-
-    updateQuoteMutation.mutate({
-      id: selectedQuote.id,
-      data: { 
-        estado_oferta: newStage,
-        probabilidad_exito: prob 
-      },
-      fromStage: (selectedQuote.estado_oferta || 'borrador').toUpperCase(),
-      toStage: newStage.toUpperCase(),
-      documentNo: selectedQuote.document_no
-    }, {
-      onSuccess: () => {
-        setSelectedQuote(prev => prev ? {
-          ...prev,
-          estado_oferta: newStage,
-          probabilidad_exito: prob,
-          valor_oferta_ponderado: newWeighted
-        } : null);
-      }
-    });
-  };
-
-  const handleFieldChange = (fieldName: string, value: any) => {
-    if (!selectedQuote) return;
-    const updateData: any = { [fieldName]: value };
-
-    let newWeighted = selectedQuote.valor_oferta_ponderado;
-    if (fieldName === 'probabilidad_exito') {
-      newWeighted = ((selectedQuote.amount || 0) * Number(value)) / 100;
-      updateData.probabilidad_exito = Number(value);
-    }
-
-    updateQuoteMutation.mutate({
-      id: selectedQuote.id,
-      data: updateData,
-      fromStage: (selectedQuote.estado_oferta || 'borrador').toUpperCase(),
-      toStage: (selectedQuote.estado_oferta || 'borrador').toUpperCase(),
-      documentNo: selectedQuote.document_no
-    }, {
-      onSuccess: () => {
-        setSelectedQuote(prev => prev ? {
-          ...prev,
-          [fieldName]: value,
-          valor_oferta_ponderado: newWeighted
-        } : null);
-      }
-    });
+    setQuoteToOpen(quote);
+    handleTabChange('ofertas');
   };
 
   // Compile all activities for timeline (notes, tasks, events, calls, etc.)
@@ -2186,102 +2026,19 @@ export const CrmContactDetail: React.FC<CrmContactDetailProps> = ({ contactId, o
           {/* Ofertas Tab (Pipeline) */}
           {activeTab === 'ofertas' && (
             <div className="flex flex-col h-full space-y-4">
-              {crmQuotes.some(quote => quote.followup_source === 'APP') ? (
-                <CrmPipeline pilotMode contactId={contactId} canEditPilot={opportunityAccess?.enabled === true && (opportunityAccess.canCreate || opportunityAccess.canEditAll)} />
-              ) : isLoadingQuotes ? (
+              {isLoadingQuotes ? (
                 <div className="text-center py-10 text-xs text-gray-400 uppercase font-medium">Cargando ofertas comerciales...</div>
               ) : crmQuotes.length === 0 ? (
                 <div className="text-center py-20 text-gray-400 italic text-xs">Este contacto no tiene ofertas CRM asociadas actualmente.</div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 h-full min-h-87.5">
-                  {STAGES.map(stage => {
-                    const stageQuotes = crmQuotes.filter(q => (q.estado_oferta || 'borrador').toLowerCase() === stage.id);
-                    return (
-                      <div 
-                        key={stage.id}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => handleDrop(e, stage.id)}
-                        className={`rounded-xl border-l border-r border-b border-gray-100 dark:border-white/5 border-t-4 p-3 flex flex-col space-y-3 h-full bg-gray-50/30 dark:bg-zinc-800/5 transition-all ${stage.color} ${
-                          draggingId ? 'border-dashed border-dts-secondary/60 bg-dts-secondary/5' : ''
-                        }`}
-                      >
-                        <div className="flex justify-between items-center pb-1">
-                          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{stage.label}</span>
-                          <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400">
-                            {stageQuotes.length}
-                          </span>
-                        </div>
-                        <div className="flex-1 overflow-y-auto space-y-2 max-h-100 pr-1">
-                          {stageQuotes.map(quote => {
-                            const isTaskOverdue = quote.fecha_proxima_accion 
-                              ? new Date(quote.fecha_proxima_accion).setHours(0,0,0,0) < new Date().setHours(0,0,0,0) 
-                              : false;
-
-                            return (
-                              <div 
-                                key={quote.id}
-                                draggable
-                                onDragStart={(e) => handleDragStart(e, quote.id)}
-                                onDragEnd={handleDragEnd}
-                                onClick={() => openQuoteDrawer(quote)}
-                                className={`bg-white dark:bg-surface-card-dark p-4 rounded-xl border border-gray-150 dark:border-white/5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:shadow-md hover:border-dts-secondary/50 dark:hover:border-dts-secondary/40 cursor-pointer transition-all duration-200 relative group ${
-                                  draggingId === quote.id ? 'opacity-30 border-dashed scale-95' : 'opacity-100'
-                                }`}
-                              >
-                                <div className="flex justify-between items-start mb-2">
-                                  <span className="text-[10px] font-bold font-mono text-dts-primary dark:text-dts-secondary">
-                                    {quote.document_no}
-                                  </span>
-                                  <span className="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 font-bold">
-                                    {quote.oferta_type}
-                                  </span>
-                                </div>
-
-                                <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate mb-4">
-                                  {quote.customer_name}
-                                </h4>
-
-                                <div className="flex justify-between items-end border-t border-gray-50 dark:border-white/5 pt-3">
-                                  <div>
-                                    <span className="text-[9px] text-gray-450 dark:text-zinc-400 font-medium block">Importe</span>
-                                    <span className="text-xs font-mono font-black text-gray-900 dark:text-white">
-                                      {formatCurrency(quote.amount, 0)}
-                                    </span>
-                                  </div>
-                                  <div className="text-right">
-                                    <span className="text-[9px] text-gray-450 dark:text-zinc-400 font-medium block">Ponderado</span>
-                                    <span className="text-xs font-mono font-black text-dts-secondary">
-                                      {formatCurrency(quote.valor_oferta_ponderado, 0)}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-gray-50 dark:border-white/5 text-[9px] font-medium text-gray-500">
-                                  <span className="flex items-center gap-1 bg-slate-50 dark:bg-white/5 px-1.5 py-0.5 rounded dark:text-zinc-300">
-                                    <Percent size={8} /> {quote.probabilidad_exito}%
-                                  </span>
-
-                                  {quote.fecha_proxima_accion ? (
-                                    <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded ${
-                                      isTaskOverdue 
-                                        ? 'bg-rose-500/10 text-rose-500 font-bold animate-pulse' 
-                                        : 'bg-amber-500/10 text-amber-500'
-                                    }`}>
-                                      <Calendar size={8} />
-                                      {new Date(quote.fecha_proxima_accion).toLocaleDateString(undefined, {month: 'numeric', day: 'numeric'})}
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400 dark:text-gray-600">Sin seguimiento</span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <CrmPipeline
+                  contactId={contactId}
+                  canEditOffers={opportunityAccess?.enabled === true && (opportunityAccess.canCreate || opportunityAccess.canEditAll)}
+                  requestedQuote={quoteToOpen}
+                  onQuoteOpened={clearQuoteToOpen}
+                  onOpenAssignedContact={() => handleTabChange('info')}
+                  onCreateLinkedEvent={handleOpenEventModal}
+                />
               )}
             </div>
           )}
@@ -3734,129 +3491,6 @@ export const CrmContactDetail: React.FC<CrmContactDetailProps> = ({ contactId, o
           </div>
         </div>
       )}
-
-      {/* DRAWER: Detalle de Oferta CRM */}
-      <Drawer isOpen={isQuoteDrawerOpen} onClose={() => setIsQuoteDrawerOpen(false)} title={`Oportunidad: ${selectedQuote?.document_no || ''}`} size="offer">
-        {selectedQuote && (
-          <div className="space-y-3 text-xs max-h-[calc(100vh-140px)] overflow-y-auto pr-1">
-            
-            {/* Cabecera del Drawer */}
-            <div className="bg-slate-50 dark:bg-white/2 p-3 rounded-xl border border-slate-100 dark:border-white/5 space-y-3">
-              <div>
-                <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Cliente</span>
-                <span className="text-sm font-normal text-gray-900 dark:text-white block mt-0.5">{selectedQuote.customer_name}</span>
-                <span className="text-xs text-gray-500 font-mono mt-0.5 block">{selectedQuote.customer_no}</span>
-              </div>
-              
-              <div className="grid grid-cols-3 gap-3 border-t border-slate-100 dark:border-white/5 pt-2">
-                <div>
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Importe Original</span>
-                  <span className="text-base font-black text-gray-900 dark:text-white font-mono block mt-0.5">
-                    {formatCurrency(selectedQuote.amount, 2)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Previsión Ponderada</span>
-                  <span className="text-base font-black text-dts-secondary font-mono block mt-0.5">
-                    {formatCurrency(selectedQuote.valor_oferta_ponderado, 2)}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Probabilidad de éxito</span>
-                  <span className="text-base font-black text-gray-900 dark:text-white font-mono block mt-0.5">{selectedQuote.probabilidad_exito == null ? '—' : selectedQuote.probabilidad_exito + '%'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Parámetros Comerciales */}
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-dts-primary dark:text-dts-secondary border-b border-gray-100 dark:border-white/10 pb-2">Parámetros Comerciales</h4>
-              
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Estado de la Oferta</label>
-                  <select 
-                    value={(selectedQuote.estado_oferta || '').toLowerCase().trim() === 'preliminar' ? 'borrador' : (selectedQuote.estado_oferta || 'borrador').toLowerCase().trim()} 
-                    onChange={(e) => handleStageChange(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                  >
-                    {STAGES.map(s => (
-                      <option key={s.id} value={s.id}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Tipo de Oferta</label>
-                  <select 
-                    value={selectedQuote.oferta_type} 
-                    onChange={(e) => handleFieldChange('oferta_type', e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                  >
-                    <option value="proyecto">Proyecto</option>
-                    <option value="cliente nuevo">Cliente Nuevo</option>
-                    <option value="cliente existente">Cliente Existente</option>
-                  </select>
-                </div>
-
-                <div className="contents">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Cierre Previsto</label>
-                    <input 
-                      type="date" 
-                      value={selectedQuote.cierreprev_date ? selectedQuote.cierreprev_date.split('T')[0] : ''}
-                      onChange={(e) => handleFieldChange('cierreprev_date', e.target.value || null)}
-                      className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Finalización Oferta</label>
-                    <input 
-                      type="date" 
-                      disabled
-                      value={offerDateInputValue(selectedQuote.confirmacion_date)}
-                      className="w-full bg-slate-50/50 dark:bg-slate-800/10 border border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 text-xs rounded-lg p-2 cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-
-                {selectedQuote.estado_oferta?.toLowerCase().trim() === 'ganada' && (
-                  <div className="col-span-2 animate-in slide-in-from-top-2 duration-200">
-                    <label className="block text-xs font-bold text-emerald-500 uppercase mb-1">Motivo de Ganada</label>
-                    <textarea 
-                      placeholder="Indica las razones del éxito..."
-                      value={selectedQuote.motivo_ganada || ''}
-                      onChange={(e) => handleFieldChange('motivo_ganada', e.target.value)}
-                      rows={2}
-                      className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                    />
-                  </div>
-                )}
-
-                {selectedQuote.estado_oferta?.toLowerCase().trim() === 'perdida' && (
-                  <div className="col-span-2 animate-in slide-in-from-top-2 duration-200">
-                    <label className="block text-xs font-bold text-rose-500 uppercase mb-1">Motivo de Perdida</label>
-                    <textarea 
-                      placeholder="¿Por qué se ha descartado la oferta? (Precio, Competencia, Plazo...)"
-                      value={selectedQuote.motivo_perdida || ''}
-                      onChange={(e) => handleFieldChange('motivo_perdida', e.target.value)}
-                      rows={2}
-                      className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2 border-t border-gray-100 pt-2 dark:border-white/5">
-              <h5 className="font-bold uppercase tracking-wider text-dts-primary dark:text-white">Información del comprador</h5>
-              <button type="button" onClick={() => { setIsQuoteDrawerOpen(false); handleTabChange('info'); }} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-gray-200 bg-slate-50 px-3 py-2 text-left text-xs text-gray-900 hover:border-dts-secondary dark:border-gray-700 dark:bg-dts-primary-dark dark:text-white" title="Abrir ficha del contacto"><User size={14} className="shrink-0 text-gray-400" /><span className="truncate font-semibold">{contact.name}</span>{contact.email && <span className="flex min-w-0 items-center gap-1 text-gray-500"><Mail size={14} className="shrink-0 text-gray-400" /><span className="truncate">{contact.email}</span></span>}{(contact.phone_no || contact.mobile_no) && <span className="flex min-w-0 items-center gap-1 text-gray-500"><Phone size={14} className="shrink-0 text-gray-400" /><span className="truncate">{contact.phone_no || contact.mobile_no}</span></span>}</button>
-            </div>
-
-            <OfferLinkedEvents activities={quoteActivities} documentNo={selectedQuote.document_no} clientId={selectedQuote.customer_no} contactId={contactId} closed={['ganada', 'ganado', 'perdida', 'perdido'].includes((selectedQuote.estado_oferta || '').toLowerCase().trim())} onCreateEvent={() => handleOpenEventModal(selectedQuote.document_no)} />
-          </div>
-        )}
-      </Drawer>
 
       {/* MODAL: Editar Ubicación del Contacto */}
       {isEditingLocation && (

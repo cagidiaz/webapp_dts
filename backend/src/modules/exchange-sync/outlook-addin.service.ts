@@ -2,8 +2,7 @@ import { normalizeAttachments } from './email-attachments';
 import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
-import { OfferSourceContext } from '../quotes/offer-source-context';
-import { loadOfferContacts } from '../quotes/offer-contacts';
+import { offerFollowupSummary, offerFollowupSummarySelect } from '../quotes/offer-read-model';
 import { EmailIdentityService } from './email-identity.service';
 import { OutlookAddinAccessService } from './outlook-addin-access.service';
 import { IsString, IsNotEmpty, IsOptional, IsArray, IsBoolean, IsIn, IsObject } from 'class-validator';
@@ -274,33 +273,9 @@ export class OutlookAddinService {
       }
     }
 
-    // 5. Si hay cliente identificado, buscar ofertas abiertas para vincular
-    let openQuotes: any[] = [];
-    if (matchedCustomer) {
-      const quotes = await this.prisma.sales_quotes.findMany({
-        where: {
-          customer_no: matchedCustomer.client_id,
-          ...actor.customerScope,
-        },
-        include: {
-          sales_quotes_crm: true,
-        },
-        orderBy: { document_date: 'desc' },
-        take: 8,
-      });
-
-      openQuotes = quotes.map((q) => {
-        const crm = q.sales_quotes_crm;
-        return {
-          document_no: q.document_no,
-          document_date: q.document_date,
-          amount: Number(q.amount || 0),
-          estado: crm?.estado_oferta || 'abierta',
-          probabilidad: crm?.probabilidad_exito ? Number(crm.probabilidad_exito) : 10,
-          proxima_accion: crm?.proxima_accion || null,
-        };
-      });
-    }
+    const openQuotes = matchedCustomer
+      ? await this.getRecentCompanyQuotes(matchedCustomer.client_id, actor.customerScope, 8)
+      : [];
 
     return {
       isAlreadyLogged,
@@ -476,13 +451,12 @@ export class OutlookAddinService {
     });
 
     // 7. Si existe seguimiento CRM, registrar también la entrada en su historial.
-    let quoteLinked = Boolean(quoteDocumentNo);
+    const quoteLinked = Boolean(quoteDocumentNo);
     if (quoteDocumentNo) {
       try {
-        const pilot = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: quoteDocumentNo } });
-        if (pilot) {
-          await this.prisma.crm_offer_activities.upsert({ where: { id: createdActivity.id }, update: {}, create: { id: createdActivity.id, followup_id: pilot.id, tipo: 'Email', notas: `${formattedTitle}\n\n${processedBody ? processedBody.substring(0, 500) : ''}`, fecha: activityDate, hecho: true } });
-          quoteLinked = true;
+        const followup = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: quoteDocumentNo }, select: { id: true } });
+        if (followup) {
+          await this.prisma.crm_offer_activities.upsert({ where: { id: createdActivity.id }, update: {}, create: { id: createdActivity.id, followup_id: followup.id, tipo: 'Email', notas: `${formattedTitle}\n\n${processedBody ? processedBody.substring(0, 500) : ''}`, fecha: activityDate, hecho: true } });
         }
       } catch (quoteErr) {
         this.logger.warn(`No se pudo vincular la actividad a la oferta ${quoteDocumentNo}:`, quoteErr);
@@ -561,36 +535,36 @@ export class OutlookAddinService {
     });
   }
 
-  /**
-   * Obtiene las ofertas abiertas asociadas a un cliente específico.
-   */
   async getCompanyQuotes(clientId: string, userId: string) {
     const actor = await this.access.company(userId, clientId);
     if (!clientId) return [];
+    return this.getRecentCompanyQuotes(clientId, actor.customerScope, 10);
+  }
 
+  private async getRecentCompanyQuotes(clientId: string, customerScope: { salesperson_code?: string }, limit: number) {
     const quotes = await this.prisma.sales_quotes.findMany({
       where: {
         customer_no: clientId,
-        ...actor.customerScope,
+        ...customerScope,
       },
-      include: {
-        sales_quotes_crm: true,
+      select: {
+        document_no: true,
+        document_date: true,
+        amount: true,
+        offer_followup: { select: offerFollowupSummarySelect },
       },
       orderBy: { document_date: 'desc' },
-      take: 10,
+      take: limit,
     });
 
-    const source = new OfferSourceContext(await loadOfferContacts(this.prisma, await this.prisma.crm_offer_followups.findMany()));
-    return quotes.map((original) => {
-      const q = source ? source.overlay(original) : original;
-      const crm = q.sales_quotes_crm;
+    return quotes.map(({ document_no, document_date, amount, offer_followup }) => {
+      const followup = offerFollowupSummary(offer_followup);
       return {
-        document_no: q.document_no,
-        document_date: q.document_date,
-        amount: Number(q.amount || 0),
-        estado: crm?.estado_oferta || 'abierta',
-        probabilidad: crm?.probabilidad_exito ? Number(crm.probabilidad_exito) : 10,
-        proxima_accion: crm?.proxima_accion || null,
+        document_no,
+        document_date,
+        amount: Number(amount ?? 0),
+        estado: followup.estado_oferta,
+        probabilidad: followup.probabilidad_exito,
       };
     });
   }

@@ -4,14 +4,16 @@
 > **Acceso en Menú:** Ventas (`Sidebar` → Ventas → *Ofertas*)  
 > **Componente Frontend:** [`QuotesPage.tsx`](file:///c:/proyectos/webapp_dts/frontend/src/pages/sales/QuotesPage.tsx)  
 > **Servicio Backend:** [`quotes.service.ts`](file:///c:/proyectos/webapp_dts/backend/src/modules/quotes/quotes.service.ts)  
-> **Controlador Backend:** [`quotes.controller.ts`](file:///c:/proyectos/webapp_dts/backend/src/modules/quotes/quotes.controller.ts) (`GET /quotes`, `GET /quotes/:id`, `PATCH /quotes/:id/crm`)  
-> **Última actualización:** Septiembre 2026  
+> **Controlador Backend:** [`quotes.controller.ts`](file:///c:/proyectos/webapp_dts/backend/src/modules/quotes/quotes.controller.ts) (`GET /quotes`, `GET /quotes/:id`)<br>
+> **Última actualización:** 1 de diciembre de 2026
 
 ---
 
 ## 1. Propósito y Utilidad de Negocio 🎯
 
-**Preparado para el piloto (13/10/2026):** la fuente de seguimiento por oferta se resuelve igual que en CRM. Los documentos preparados de Antoni usan `crm_offer_followups` independiente de BC; los no participantes leen seguimiento BC durante el piloto. Filtros y KPIs usan la fuente efectiva antes de contar/paginar. La fecha de cierre en el drawer guarda versión y permite vaciar el dato sin recuperar BC. Importe/documento mantienen origen BC. Véase [separación BC/app](../../propuestas/2026-10-13-separacion-bc-app-ofertas.md). No se ha aplicado SQL ni comprobado la sincronización real n8n. La ordenación por seguimiento necesita medir rendimiento con datos reales.
+**Migración del seguimiento de ofertas:** Ventas consulta el documento en `sales_quotes` y los campos comerciales en `crm_offer_followups`, relacionados por número de oferta. El listado, la ficha, los filtros, los KPI y el Excel usan la misma fase, probabilidad y fecha de cierre del CRM. Las ofertas sin ficha de seguimiento, incluidas las históricas que queden fuera de la activación, conservan sus datos de BC y aparecen con los campos de seguimiento vacíos. La ficha de Ventas es de consulta. La edición se realiza en CRM → Oportunidades o desde la pestaña Ofertas de un contacto con los permisos correspondientes.
+
+El workflow publicado de n8n actualiza los datos del documento, incluidos el importe, el indicador **Cerrada** y **Pedido confirmado**. Los campos comerciales ya registrados en el CRM se conservan cuando se sincroniza un cambio del documento en Business Central. Véase la [nota técnica de la migración](../../actualizaciones/2026-12-01-seguimiento-ofertas-crm-y-n8n.md).
 
 La vista de **Ofertas Comerciales** es el módulo central del pipeline de preventa y seguimiento de propuestas técnico-comerciales de dTS Instruments. Permite al equipo comercial, directores de área y administración:
 
@@ -19,7 +21,7 @@ La vista de **Ofertas Comerciales** es el módulo central del pipeline de preven
 * **Control de Cierre Previsto (*Deadlines*):** Detectar inmediatamente ofertas con fecha de cierre prevista vencida (*overdue*) o próximas a vencer mediante semáforos visuales inteligentes.
 * **Valoración Ponderada (*Forecast*):** Estimar con precisión matemática los ingresos futuros ponderando el importe de cada oferta por su probabilidad asignada.
 * **Tasa de Conversión (*Win Rate*):** Medir la efectividad comercial individual y global calculando el ratio de ofertas ganadas sobre el total de ofertas cerradas (ganadas + perdidas).
-* **Edición Ágil sin Cambiar de Pantalla:** Modificar la fecha estimada de cierre previsto directamente desde el cajón lateral (*Drawer*) con sincronización inmediata.
+* **Consulta de la Fecha de Cierre:** Ver la fecha estimada registrada en el CRM desde el cajón lateral.
 
 ---
 
@@ -66,9 +68,9 @@ La botonera de filtros opera en tiempo real con debounce integrado y persistenci
 
 * **Buscador Universal:** Filtra por número de oferta (`document_no`), nombre del cliente, código de cliente o notas internas.
 * **Comercial:** Desplegable con todos los vendedores activos en el sistema.
-* **Estado:** Filtrado por `Ganada`, `Perdida`, `En Curso`, `Pendiente`, `Cancelada` o `Aprobada`.
-* **Probabilidad de Éxito:** Rangos preconfigurados (`> 80%`, `50% - 80%`, `< 50%`, `Sin probabilidad`).
-* **Año:** Selector de ejercicio fiscal con historial desde 2022 hasta el año en curso.
+* **Estado:** Fases del CRM desde Preliminar hasta Aceptada, más Ganada y Perdida.
+* **Probabilidad de Éxito:** Valores de las fases del CRM (0, 5, 20, 35, 55, 75, 90 y 100 %).
+* **Año:** Empieza en «Todos». Puedes acotar el listado y su exportación a un ejercicio desde 2025 hasta el año actual.
 * **Selector Dinámico de Cierre Previsto:**
   * **Interruptor de Activación:** Permite activar o pausar el filtrado por cierre previsto sin alterar el resto de filtros.
   * **Modo Todos:** Todas las ofertas del año de cierre previsto.
@@ -130,12 +132,12 @@ En la parte inferior de la tabla se encuentra una fila fija de totales (`<tfoot 
 
 ---
 
-## 6. Cajón Lateral de Detalle y Edición Rápida (*Drawer*) 🗂️
+## 6. Cajón Lateral de Detalle (*Drawer*) 🗂️
 
 Al hacer clic en cualquier fila de la tabla se abre un panel lateral interactivo (`Drawer`) con la ficha integral de la oferta:
 
 * **Cabecera y Metadatos:** Nº de documento, cliente, comercial, estado actual e importe total.
-* **Edición Rápida de Fecha de Cierre:** Selector de fecha con botón de guardado inmediato que dispara `updateCrmQuote` hacia el backend, invalidando automáticamente las queries para refrescar la tabla y los KPIs sin recargar la página.
+* **Fecha de Cierre:** Muestra el valor de seguimiento del CRM. Para actualizarlo, abre la oferta desde Oportunidades o desde su contacto en el CRM.
 * **Líneas de la Oferta:** Listado detallado de productos cotizados con código de artículo, descripción, cantidad, precio unitario y total de línea.
 * **Motivos de Resolución:** Visualización de motivo de ganada o motivo de pérdida y observaciones internas.
 

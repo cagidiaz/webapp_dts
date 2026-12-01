@@ -4,12 +4,14 @@ import { JwtService } from '@nestjs/jwt';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RolesGuard } from '../../auth/roles.guard';
 import { DocumentationModule } from './documentation.module';
 import { DocumentationService } from './documentation.service';
 
 describe('Manuales de usuario: acceso autenticado y permisos actuales', () => {
+  const { version, updatedAt } = JSON.parse(readFileSync(resolve(__dirname, '../../../assets/user-manuals/catalog.json'), 'utf8'));
   let app: INestApplication;
   let token: string;
   let active = true;
@@ -47,7 +49,7 @@ describe('Manuales de usuario: acceso autenticado y permisos actuales', () => {
   it.each(['/crm/contacts', '/crm/customers'])('permite el catálogo a usuarios con acceso a %s', async path => {
     paths = ['/crm', path];
     const res = await request(app.getHttpServer()).get('/api/documentation/manuals').auth(token, { type: 'bearer' }).expect(200);
-    expect(res.body[0]).toMatchObject({ id: 'crm-clientes-contactos', version: '1.1', updatedAt: '2026-10-22' });
+    expect(res.body[0]).toMatchObject({ id: 'crm-clientes-contactos', version, updatedAt });
     expect(res.body[0].sizeBytes).toBeGreaterThan(1000);
   });
   it.each([['', 'inline'], ['?download=1', 'attachment']])('entrega el PDF privado con disposición %s', async (query, disposition) => {

@@ -32,14 +32,7 @@ export interface LookupResult {
     city?: string;
     salespersonCode?: string;
   } | null;
-  openQuotes: Array<{
-    document_no: string;
-    document_date?: string;
-    amount: number;
-    estado: string;
-    probabilidad: number;
-    proxima_accion?: string;
-  }>;
+  openQuotes: OpenQuoteCandidate[];
   detectedInterlocutors: string[];
   isOutgoing: boolean;
   userFound: boolean;
@@ -106,9 +99,8 @@ export interface OpenQuoteCandidate {
   document_no: string;
   document_date?: string;
   amount: number;
-  estado: string;
-  probabilidad: number;
-  proxima_accion?: string | null;
+  estado: string | null;
+  probabilidad: number | null;
 }
 
 /**

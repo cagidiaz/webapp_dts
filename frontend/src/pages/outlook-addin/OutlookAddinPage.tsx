@@ -863,7 +863,7 @@ const OutlookAddinContent: React.FC = () => {
                   <option value="">(Sin vincular a oferta - Solo ficha cliente)</option>
                   {effectiveOpenQuotes.map((q) => (
                     <option key={q.document_no} value={q.document_no}>
-                      {q.document_no} — {q.amount ? `${q.amount.toLocaleString('es-ES')} €` : 'S/I'} ({q.estado})
+                      {q.document_no} — {q.amount ? `${q.amount.toLocaleString('es-ES')} €` : 'S/I'} ({q.estado ?? 'Sin fase'})
                     </option>
                   ))}
                 </select>

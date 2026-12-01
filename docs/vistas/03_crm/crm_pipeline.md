@@ -19,7 +19,7 @@
 > - `backend/src/modules/quotes/offer-close-reasons.ts`  
 > **Tablas de Base de Datos:**  
 > - *Prospección:* `crm_prospects`, `crm_prospect_activities`, `crm_prospect_events`  
-> - *Seguimiento Ofertas:* `crm_offer_followups`, `crm_offer_activities`, `crm_activities` (correos), `sales_quotes_crm`, `sales_quotes` (BC, solo lectura). `sales_quote_activities` se conserva como histórico y ya no se consulta ni escribe desde estos flujos.  
+> - *Ofertas, seguimiento e historial:* `sales_quotes` (documento de BC, solo lectura para la app), `crm_offer_followups` (seguimiento), `crm_offer_activities` (historial) y `crm_activities` (eventos y correos). Las tablas `sales_quotes_crm` y `sales_quote_activities` quedan como histórico pendiente de revisión.
 > - *Cortes Históricos:* `crm_pipeline_cuts`, `crm_pipeline_cut_rows`, `crm_pipeline_cut_events`  
 > - *Entidades Relacionadas:* `customers` (BC), `contacts` (BC)  
 > **Última actualización:** Octubre 2026
@@ -55,7 +55,7 @@ Oportunidades ya no depende de un piloto, de un correo concreto ni de `CRM_PROSP
 - **Admin:** consulta global, creación de prospectos propios, edición de datos y fases de cualquier prospecto y seguimiento APP de cualquier comercial. No cambia propietarios; archivo, restauración y vinculación de prospectos conservan sus restricciones de propietario.
 - **Dirección:** consulta global y creación de cortes manuales; sin edición comercial.
 - **Otros roles autorizados, incluido Tester:** prospectos propios y ofertas de su código comercial. Un código comercial ausente no concede acceso global.
-- **Business Central:** tablas importadas de solo lectura. Las ofertas se crean en BC. n8n suministra `crm_offer_followups`; la app no prepara ni crea seguimientos automáticamente. Solo las filas `source=APP` admiten edición; las filas BC y las ofertas sin seguimiento permanecen consultables.
+- **Business Central y n8n:** las ofertas se crean en BC. n8n actualiza el documento en `sales_quotes` y crea el seguimiento `APP` vacío cuando falta para una oferta desde 2025 que dispone de contacto válido. El CRM lee el seguimiento de `crm_offer_followups`. Con permisos de edición y de cartera, se pueden modificar las filas `APP`. Las filas `BC` o sin seguimiento se consultan en solo lectura.
 - **Automatizaciones:** los cortes programados requieren `CRM_CUTS_AUTOMATION_ENABLED=true`; el calendario de prospectos requiere `CRM_PROSPECTS_OUTLOOK_ENABLED=true`. Son opciones independientes, desactivadas por defecto para las pruebas locales. Los cortes manuales siguen disponibles para Admin y Dirección.
 
 Para probar: reiniciar la aplicación desde `C:\proyectos\webapp_dts`, acceder como Admin y abrir CRM → Oportunidades. Revisar Prospección (crear y editar), Ofertas (filtros, Kanban y tabla) y Cortes. Los cambios manuales desde la app local utilizan la misma base compartida. No se ha desplegado en producción ni cambiado permisos en Supabase.
@@ -104,7 +104,7 @@ El tablero Kanban organiza las ofertas comerciales abiertas en 6 columnas dispue
 
 ### Fechas de cierre y filtro comercial (18/11/2026)
 
-Pulsa el número de **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban y mostrar solo las ofertas abiertas del grupo elegido. Se mantienen visibles todas las columnas y los demás filtros se aplican conjuntamente. Pulsa **Eliminar filtros** para limpiar el grupo, la búsqueda, el comercial y el tipo, y volver al año actual.
+Pulsa el número de **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban y mostrar solo las ofertas abiertas del grupo elegido. Se mantienen visibles todas las columnas y los demás filtros se aplican conjuntamente. El filtro de año empieza en **Todos** y permite seleccionar desde **2025** hasta el año actual. Pulsa **Eliminar filtros** para limpiar el grupo, la búsqueda, el comercial y el tipo, y volver a mostrar todos los años.
 
 - La fecha prevista en cada tarjeta es roja si es anterior a hoy, amarilla si corresponde a hoy o a los cuatro días naturales siguientes y gris en los demás casos. Las tarjetas de cada columna se ordenan por fecha de cierre prevista.
 - El KPI **Fecha de cierre previsto** cuenta ofertas abiertas en **Vencidas**, **Próximas** y **Restantes**; este último grupo incluye las ofertas sin fecha válida. Los números y sus etiquetas comparten el color de cada categoría.
@@ -142,18 +142,22 @@ Al marcar una oferta como Ganada o Perdida, el comercial debe seleccionar obliga
   8. `Falta de financiación`
   9. `Documentación / Certificados`
 
-### 3.5 Convivencia de Fuentes (`BC` vs `APP`)
+### 3.5 Datos de la oferta y seguimiento comercial
 * **Datos Documentales (BC):** Cliente, importes brutos, descuentos, fecha de emisión y estado contable proceden de Business Central (solo lectura).
 * **Seguimiento Comercial (APP):** Las ofertas con seguimiento APP almacenan su seguimiento en tablas independientes (`crm_offer_followups` y `crm_offer_activities`), evitando que sincronizaciones automáticas de n8n sobrescriban fases, notas o probabilidades locales.
+* **Lectura y edición de ofertas:** El listado y la ficha leen de `sales_quotes` solo los campos del documento. Fase, probabilidad, tipo, cierre previsto, fecha de finalización, motivos y observaciones salen de `crm_offer_followups`, incluidos los campos vacíos. Las ofertas sin ficha nueva quedan en consulta con el seguimiento vacío. Oportunidades y la pestaña Ofertas de Contactos utilizan la misma ficha y el mismo guardado con versión. Las notas de cambio de fase y la auditoría siguen en el historial CRM.
+* **Alcance de la migración:** El listado, los filtros, los KPI, la ficha, la edición, los cortes nuevos, el selector de ofertas del complemento de Outlook y la vinculación de eventos usan el seguimiento de `crm_offer_followups`. El usuario confirmó las pruebas locales de los cortes, el complemento y la vinculación de eventos, y las pruebas del workflow publicado de n8n. La [nota técnica](../../actualizaciones/2026-12-01-seguimiento-ofertas-crm-y-n8n.md) recoge los pendientes antes de retirar el esquema antiguo.
 
 ---
 
 ## 4. Pestaña 3: Cortes del Pipeline y Analítica Histórica (`PipelineCuts.tsx`)
 
 ### 4.1 Fotografías Temporales Inmutables
-* **Corte Automático Semanal:** Ejecutado automáticamente cada **viernes a las 18:00 (hora civil de Madrid)**, capturando en una instantánea inmutable (`RepeatableRead`) todas las ofertas y prospectos en su estado exacto en ese momento.
-* **Cortes Manuales Extraordinarios:** Reservados a Administradores y Dirección, requiriendo justificar de forma obligatoria el motivo de la captura.
+* **Corte Automático Semanal:** Con `CRM_CUTS_AUTOMATION_ENABLED=true` y un primer corte publicado, la hora programada es el **viernes a las 18:00 de Madrid**. La fotografía refleja la hora real de captura que indica la aplicación. Si el servicio ejecuta un corte más tarde, la fotografía no reconstruye el estado del viernes.
+* **Cortes Manuales:** En **CRM → Oportunidades → Cortes**, Admin o Dirección introducen un motivo y pulsan **Crear corte manual**. Cuando está publicado, se puede consultar y descargar en CSV. Los comerciales autorizados consultan solo su ámbito congelado.
+* **Datos capturados:** Los cortes nuevos congelan el importe sin IVA y los datos de documento de `sales_quotes`, el seguimiento de `crm_offer_followups` y la próxima acción pendiente de los eventos vinculados. También guardan los prospectos. Una oferta sin seguimiento conserva los datos de BC y aparece en **Calidad de datos** con el seguimiento vacío.
 * **Inmutabilidad y Revisiones:** Un corte publicado (`PUBLISHED`) jamás se altera. Si se produce una corrección operativa, se crea una nueva captura denominada *Revisión* enlazada al corte original mediante `supersedes_id`.
+* **Comparaciones:** Los cortes anteriores se mantienen consultables. La comparación de movimientos requiere dos cortes con las mismas reglas. Los cortes anteriores a esta migración no se comparan con los nuevos porque el cambio de fuente podría parecer un cambio real de la oferta.
 
 ### 4.2 Ocho Informes Analíticos Congelados (`CutAnalytics.tsx`)
 Al seleccionar un corte publicado, la pantalla despliega un panel de inteligencia de negocio con 8 informes que operan exclusivamente sobre los datos congelados:
@@ -261,7 +265,7 @@ En Oportunidades > Ofertas, cada tarjeta del Kanban muestra el número de oferta
 
 La vista de tabla conserva los filtros y abre la ficha al pulsar una fila. Tiene cabecera fija, desplazamiento vertical y horizontal dentro del área de la tabla y muestra las filas en bloques de 50 al bajar. La consulta inicial sigue recuperando todas las ofertas para calcular los indicadores y el Kanban; los bloques limitan las filas representadas, no las descargadas. Cambiar los filtros reinicia la cantidad visible.
 
-El seguimiento de cada oferta se resuelve según su campo `source`: APP usa `crm_offer_followups`, mientras BC conserva los datos de Business Central. Las ofertas APP se editan en el CRM según los permisos y la cartera; n8n no debe sobrescribir los campos gestionados en APP. El diseño y los totales requieren validación visual en la aplicación local.
+En esta etapa inicial, `source` determinaba de dónde venía el seguimiento. Tras la migración, la lectura usa `crm_offer_followups` y `source` determina si el seguimiento es editable. n8n conserva los seguimientos existentes.
 
 ## Actualización: Exportación XLSX y mejoras en filtros de Ofertas (10 de noviembre de 2026)
 
@@ -293,7 +297,7 @@ En **CRM → Oportunidades (Pestaña Ofertas)** en modo piloto, cada columna del
 
 El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen; el seguimiento de fuente BC continúa en solo lectura.
 
-Comprobación automática inicial: compilación backend y 40 pruebas. La vinculación de eventos se implementó posteriormente para pruebas locales; su validación funcional y despliegue siguen pendientes.
+Comprobación automática inicial: compilación backend y 40 pruebas. El usuario confirmó posteriormente la vinculación de eventos en la app local.
 
 ### Eventos vinculados a ofertas 12 de noviembre de 2026
 
@@ -303,5 +307,7 @@ La ficha de oferta incorpora **Historial de eventos**, que reúne cronológicame
 
 Técnicamente la relación se guarda en `crm_activities.oferta_vinculada`, identifica la oferta por número y no modifica tablas sincronizadas con Business Central. Los campos de seguimiento de ofertas BC siguen siendo de solo lectura. El propietario del evento, Admin y Dirección pueden cambiar la relación dentro de su ámbito. El selector y los endpoints verifican empresa, contacto, cartera y estado de la oferta.
 
-Estado: código trasladado a la carpeta local, compilaciones frontend/backend y 59 pruebas específicas superadas. El usuario ejecutó el SQL y se verificaron la columna y el índice en la base compartida; confirmó que las ofertas vuelven a cargar. Quedan pendientes las pruebas funcionales de la vinculación y de permisos antes de producción y la revisión de la limpieza definitiva de datos antiguos.
+El selector y la validación al guardar consultan `sales_quotes` para identificar la oferta y su empresa. La fase se toma de `crm_offer_followups` por `document_no`. Las ofertas sin fase pueden vincularse. Las ganadas, perdidas, canceladas o rechazadas no admiten vínculos nuevos. Cerrar la oferta después conserva sus eventos vinculados.
+
+El usuario confirmó la vinculación tras migrar la lectura al seguimiento del CRM. Queda por comprobar la versión desplegada y revisar los datos históricos antes de retirar el esquema antiguo.
 El formulario de oferta se ha estrechado 50 píxeles respecto al tamaño anterior. La cabecera reúne importe original, previsión ponderada y probabilidad de éxito en solo lectura; los parámetros comerciales usan dos columnas. El contacto del comprador ocupa una línea con iconos de correo y teléfono cuando existen y permite abrir su ficha. Se retiró el campo de observaciones del formulario sin eliminar sus datos. Los formularios ocultos de planificación y de creación manual antigua se han retirado del código de estas fichas.

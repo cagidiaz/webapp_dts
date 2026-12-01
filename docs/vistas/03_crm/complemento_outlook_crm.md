@@ -47,9 +47,11 @@ Para garantizar máxima robustez y facilidad de prueba:
 
 ### 3.4. Proceso de Búsqueda y Coincidencia Automática (Lookup)
 Al abrir el correo en el panel, el frontend llama a `POST /outlook-addin/lookup`:
-1. **Búsqueda por Correo Exacto:** Consulta si el remitente existe en `contacts` dentro de la cartera del usuario. Si existe, recupera su ficha, empresa asociada y ofertas comerciales vivas.
+1. **Búsqueda por Correo Exacto:** Consulta si el remitente existe en `contacts` dentro de la cartera del usuario. Si existe, recupera su ficha, empresa asociada y ofertas recientes.
 2. **Búsqueda por Dominio de Correo:** Si el correo exacto no existe (ej. nuevo contacto de un cliente existente), analiza el dominio del remitente (ej. `@cliente.com`) y localiza empresas registradas con ese dominio dentro de su cartera autorizada.
 3. **Búsqueda Manual Asistida:** Si no hay coincidencia automática, el comercial dispone de un buscador en tiempo real limitado a su cartera para seleccionar empresas, contactos existentes u ofertas.
+
+En ambos recorridos, el selector lee número, fecha e importe de `sales_quotes` y obtiene la fase y la probabilidad del seguimiento en `crm_offer_followups`, relacionado por `document_no`. Una oferta sin fase se muestra como «Sin fase» y se puede vincular. Se mantiene el alcance comercial y el orden por fecha de oferta. El usuario confirmó el funcionamiento del complemento tras migrar esta lectura.
 
 ---
 
@@ -88,7 +90,7 @@ Al pulsar **"Registrar en dTS CRM"**:
    * `exchange_resolution_status`: Estado determinista (`resolved`, `pending`, `not_found`, `access_denied`, `temporary_error`).
    * `exchange_resolved_at`: Timestamp de verificación de identidad.
 4. **Control de Duplicados en Cartera:** La comprobación de duplicados evalúa `exchange_immutable_id` junto con el creador, cliente y contacto, evitando falsos duplicados cruzados entre diferentes comerciales o asociaciones comerciales independientes del mismo correo.
-5. **Convivencia con Piloto de Ofertas:** Si la oferta pertenece al seguimiento local de ofertas, el correo se vincula como actividad local en `crm_offer_activities` sin alterar automáticamente la fase de la cotización ni su estado de cierre.
+5. **Historial de la oferta:** Cuando existe un registro en `crm_offer_followups`, el correo también se refleja en `crm_offer_activities`. Registrar el correo conserva la fase y el resto del seguimiento de la oferta.
 
 **Actualización 12/11/2026, pendiente de validación funcional:** la oferta seleccionada se guarda en los metadatos de `crm_activities`. Si existe seguimiento en `crm_offer_followups`, se registra además en `crm_offer_activities`. El complemento ya no escribe en `sales_quote_activities`; el correo sigue vinculado aunque no exista fila de seguimiento. No se modifica la fase de la oferta.
 

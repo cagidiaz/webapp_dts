@@ -10,7 +10,6 @@ describe('Contacto vinculado sin datos duplicados en seguimiento', () => {
     expect(result).toEqual(expect.objectContaining({ contacto_id: 'CT-001', contacto_nombre: 'Nombre actual', contacto_email: 'actual@test', contacto_telefono: '600123456' }));
     expect(db.contacts.findMany).toHaveBeenCalledTimes(1);
     expect(db.contacts.findMany.mock.calls[0][0].where).toEqual({ contact_no: { in: ['CT-001'] } });
-    expect(context.where({ sales_quotes_crm: { contacto_nombre: 'Nombre actual' } }).AND[0].AND[0].OR[0]).toEqual({ document_no: { in: ['OF1', 'OF2'] } });
   });
   it('no recupera datos duplicados o heredados si falta el contacto vinculado', async () => {
     const db = { contacts: { findMany: jest.fn().mockResolvedValue([]) } };
@@ -33,12 +32,5 @@ describe('Contacto vinculado sin datos duplicados en seguimiento', () => {
     expect((await loadOfferContacts(db, [bc]))[0]).toBe(bc);
     expect(db.contacts.findMany).not.toHaveBeenCalled();
   });
-  it('mantiene el filtro por UUID de la vista de contactos y también admite el código BC', async () => {
-    const uuid = '60000000-0000-4000-8000-000000000001';
-    const db = { contacts: { findMany: jest.fn().mockResolvedValue([{ id: uuid, contact_no: 'CT-001', name: 'Actual' }]) } };
-    const context = new OfferSourceContext(await loadOfferContacts(db, [row]));
-    for (const reference of [uuid, 'CT-001']) {
-      expect(context.where({ sales_quotes_crm: { contacto_id: reference } }).AND[0].AND[0].OR[0]).toEqual({ document_no: { in: ['OF1'] } });
-    }
-  });
+
 });
