@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../../api/supabase';
 import { useNavigate } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
+import { useUIStore } from '../../store/uiStore';
 
 import logoWhite from '../../assets/Logodts_white.svg';
 import logoColor from '../../assets/LogodTS.svg';
@@ -11,32 +12,9 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useUIStore((state) => state.theme === 'dark');
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
   const navigate = useNavigate();
-
-  // Initialize theme from system or local storage
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme');
-    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const dark = savedTheme === 'dark' || (!savedTheme && systemDark);
-    
-    setIsDark(dark);
-    if (dark) {
-      document.documentElement.classList.add('dark');
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    if (newDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

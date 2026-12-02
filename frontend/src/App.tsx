@@ -93,7 +93,7 @@ const App: React.FC = () => {
   // En las rutas de Outlook Add-in (/outlook-crm y /outlook-addin) no bloqueamos con pantalla en blanco por Supabase
   const isOutlookRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/outlook-');
 
-  if (loading && !isOutlookRoute) return null;
+  if (loading && !isOutlookRoute) return <p className="px-6 py-16" role="status">Comprobando la sesión…</p>;
 
   return (
     <QueryClientProvider client={queryClient}>

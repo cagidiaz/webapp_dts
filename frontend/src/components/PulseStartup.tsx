@@ -1,0 +1,64 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useUIStore } from '../store/uiStore';
+import './PulseStartup.css';
+
+const duration = 2700;
+
+export function PulseStartup({ children }: { children?: ReactNode }) {
+  const theme = useUIStore((state) => state.theme);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setVisible(false), reducedMotion ? 400 : duration);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <>
+      <div style={{ display: 'contents' }} inert={visible}>{children}</div>
+      {visible && (
+        <div className="pulse-startup" data-theme={theme}>
+          <span className="pulse-startup__status" role="status">Iniciando PULSE</span>
+          <svg className="pulse-startup__wordmark" viewBox="0 0 728 154" aria-hidden="true">
+            <path fillRule="evenodd" d="M5 0H63C113 0 139 16 139 53C139 87 121 105 85 105H29V149Q29 154 24 154H5Q0 154 0 149V5Q0 0 5 0ZM29 30V75H80Q109 75 109 53Q109 30 80 30Z" />
+            <path d="M160 0H179Q184 0 184 5V89Q184 124 211 124H234Q261 124 261 89V5Q261 0 266 0H286Q291 0 291 5V91Q291 154 234 154H211Q155 154 155 91V5Q155 0 160 0Z" />
+            <path d="M316 0H336Q341 0 341 5V96Q341 124 369 124H426Q431 124 431 129V149Q431 154 426 154H367Q311 154 311 101V5Q311 0 316 0Z" />
+            <path d="M491 0H569Q574 0 574 5V25Q574 30 569 30H494Q474 30 474 47Q474 62 494 62H528Q580 62 580 107Q580 154 528 154H450Q445 154 445 149V129Q445 124 450 124H527Q550 124 550 107Q550 90 527 90H494Q445 90 445 46Q445 0 491 0Z" />
+            <path d="M651 0H723Q728 0 728 5V25Q728 30 723 30H651Q625 30 625 61V63H719Q724 63 724 68V85Q724 90 719 90H625V94Q625 124 651 124H723Q728 124 728 129V149Q728 154 723 154H651Q596 154 596 97V57Q596 0 651 0Z" />
+            <text className="pulse-startup__signature" x="0" y="221" textLength="728" lengthAdjust="spacing">
+              DTS INSTRUMENTS
+            </text>
+          </svg>
+          <svg className="pulse-startup__trace" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="pulse-startup-ink" x1="0%" x2="100%">
+                <stop offset="0%" stopColor="var(--pulse-quiet)" />
+                <stop offset="37%" stopColor="var(--pulse-cyan)" />
+                <stop offset="78%" stopColor="var(--pulse-orange)" />
+                <stop offset="100%" stopColor="var(--pulse-orange)" />
+              </linearGradient>
+              <mask id="pulse-startup-sweep" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="220">
+                <linearGradient id="pulse-startup-tail" x1="0%" x2="100%">
+                  <stop offset="0%" stopColor="white" stopOpacity="0" />
+                  <stop offset="44%" stopColor="white" />
+                </linearGradient>
+                <rect className="pulse-startup__sweep" x="-480" y="0" width="480" height="220" fill="url(#pulse-startup-tail)" />
+              </mask>
+            </defs>
+            <path
+              d="M0 110H111L128 95L144 119L167 43L190 166L211 93L225 110H495L523 99L547 118L577 30L607 177L636 85L652 110H1000"
+              fill="none"
+              stroke="url(#pulse-startup-ink)"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+              mask="url(#pulse-startup-sweep)"
+            />
+          </svg>
+        </div>
+      )}
+    </>
+  );
+}

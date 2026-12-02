@@ -1,0 +1,76 @@
+.pulse-startup {
+  --pulse-bg: #0c1c30;
+  --pulse-logo: #fff;
+  --pulse-signature: #a7c7d1;
+  --pulse-quiet: #328ac0;
+  --pulse-cyan: #3ce1ed;
+  --pulse-orange: #ff872c;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--pulse-bg);
+  animation: pulse-startup-exit 2700ms linear both;
+}
+
+.pulse-startup[data-theme='light'] {
+  --pulse-bg: #f7fafc;
+  --pulse-logo: #10233b;
+  --pulse-signature: #385f70;
+  --pulse-quiet: #23689b;
+  --pulse-cyan: #007c88;
+  --pulse-orange: #b94b12;
+}
+
+.pulse-startup__wordmark {
+  width: min(68vw, 42rem);
+  overflow: visible;
+  fill: var(--pulse-logo);
+  animation: pulse-startup-wordmark 2700ms ease-out both;
+}
+
+.pulse-startup__signature {
+  fill: var(--pulse-signature);
+  font: 600 54px system-ui, sans-serif;
+}
+
+.pulse-startup__trace {
+  position: absolute;
+  width: 100%;
+  height: clamp(7rem, 27vw, 14rem);
+}
+
+.pulse-startup__sweep {
+  animation: pulse-startup-sweep 2125ms linear both;
+}
+
+.pulse-startup__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes pulse-startup-exit {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes pulse-startup-wordmark {
+  0%, 29% { opacity: 0; transform: scale(.88); }
+  37% { opacity: 1; transform: scale(1.09); }
+  45%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-startup-sweep {
+  to { transform: translateX(1480px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-startup__trace { display: none; }
+  .pulse-startup,
+  .pulse-startup__wordmark { animation: none; }
+}

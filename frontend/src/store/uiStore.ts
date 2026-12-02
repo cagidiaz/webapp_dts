@@ -44,6 +44,16 @@ interface UIState {
   }) => void;
 }
 
+function getInitialTheme(): UIState['theme'] {
+  try {
+    const saved = window.localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // The browser may disable access to local storage.
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export const useUIStore = create<UIState>((set) => ({
   // Sidebar
   isSidebarCollapsed: true,
@@ -51,12 +61,16 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
 
   // Theme
-  theme: 'dark',
+  theme: getInitialTheme(),
   toggleTheme: () =>
     set((state) => {
       const newTheme = state.theme === 'dark' ? 'light' : 'dark';
-      // Sync with body class for CSS overrides
-      document.body.classList.toggle('light', newTheme === 'light');
+      document.documentElement.classList.toggle('dark', newTheme === 'dark');
+      try {
+        window.localStorage.setItem('theme', newTheme);
+      } catch {
+        // The current tab can still switch themes without local storage.
+      }
       return { theme: newTheme };
     }),
 
