@@ -33,6 +33,8 @@ El **Panel de Control** es la pantalla de aterrizaje neurálgica de la WebApp. P
 
 ## 2. Arquitectura y Enrutamiento por Rol 👥
 
+Al entrar en el panel, el título de la cabecera y los bloques superiores de indicadores suben 6 px y recuperan su opacidad durante 180 ms. La transición coincide con el fundido de PULSE si el panel se abre desde el arranque. La consulta de datos y el montaje de los gráficos mantienen sus tiempos habituales. Con movimiento reducido se omite la transición.
+
 El archivo `index.tsx` evalúa el rol del usuario conectado mediante el almacén global de autenticación (`useAuthStore`):
 
 ```tsx

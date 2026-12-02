@@ -10,12 +10,12 @@ Los documentos están organizados físicamente en **carpetas temáticas estructu
 
 ## 🗂️ Índice por Módulos y Carpetas
 
-El arranque web muestra una animación silenciosa de PULSE antes de dar acceso a la página solicitada. El electro cruza por delante del logo y da paso a la firma DTS INSTRUMENTS. Usa el tema guardado o, en la primera visita, la preferencia del dispositivo. Con movimiento reducido se muestra brevemente el logo estático. Las páginas de Outlook conservan su propio arranque.
+La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE espera a que la pestaña esté visible y el navegador pueda dibujar el fondo. Si la carga tarda más que la animación, el logo queda visible hasta que la app monte su primera pantalla. El electro cruza por delante de PULSE y su firma DTS INSTRUMENTS. El arranque usa el tema guardado o, en la primera visita, la preferencia del dispositivo. Con movimiento reducido se muestra el logo estático. Las páginas de Outlook conservan su propio arranque.
 
 ### 1. 📊 Paneles de Control (`01_dashboards/`)
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
-| [**Dashboard General y Comercial**](file:///c:/proyectos/webapp_dts/docs/vistas/01_dashboards/dashboard.md) | `/dashboard` | `SalesDashboard.tsx`<br>`FinancialDashboard.tsx` | Doble cuadro de mando (Comercial vs Financiero). Comparativas YTD día a día, agenda ejecutiva y seguimiento de objetivos de ventas. |
+| [**Dashboard General y Comercial**](file:///c:/proyectos/webapp_dts/docs/vistas/01_dashboards/dashboard.md) | `/dashboard` | `SalesDashboard.tsx`<br>`FinancialDashboard.tsx` | Doble cuadro de mando con entrada breve de cabecera e indicadores. Comparativas YTD día a día, agenda ejecutiva y seguimiento de objetivos de ventas. |
 
 ---
 

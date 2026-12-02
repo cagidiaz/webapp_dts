@@ -307,7 +307,7 @@ export const SalesDashboard: React.FC = () => {
   const topCustomers = perfData?.rows || [];
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
+    <div className="space-y-6 pb-12">
       <CustomerDetailDrawer 
         isOpen={isDrawerOpen} 
         onClose={() => setIsDrawerOpen(false)} 
@@ -315,7 +315,7 @@ export const SalesDashboard: React.FC = () => {
       />
       
       {/* Global Company KPIs Section (Collapsible - Default: Minimized) */}
-      <div className="bg-white dark:bg-surface-card-dark rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden transition-all duration-300">
+      <div className="dashboard-entry bg-white dark:bg-surface-card-dark rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden transition-all duration-300">
         {/* Collapsed Header / Summary Bar */}
         <div 
           onClick={() => setIsGlobalKpisExpanded(prev => !prev)}
@@ -506,7 +506,7 @@ export const SalesDashboard: React.FC = () => {
 
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="dashboard-entry grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <KPICard 
           title="Facturación Real" 
           value={kpis.ventas} 

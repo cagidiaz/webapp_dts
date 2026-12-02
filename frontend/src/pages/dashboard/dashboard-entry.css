@@ -1,0 +1,20 @@
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-entry {
+    animation: dashboard-entry 180ms ease-out;
+  }
+
+  [data-pulse-covered] .dashboard-entry {
+    animation: none;
+  }
+}
+
+@keyframes dashboard-entry {
+  from {
+    opacity: .8;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

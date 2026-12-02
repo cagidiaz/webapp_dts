@@ -12,9 +12,9 @@ if (showPulse) {
 
 function renderApp() {
   const root = createRoot(rootElement);
-  const render = (content?: ReactNode) => root.render(
+  const render = (content: ReactNode, ready = false) => root.render(
     <StrictMode>
-      {showPulse ? <PulseStartup>{content}</PulseStartup> : content}
+      {showPulse ? <PulseStartup ready={ready}>{content}</PulseStartup> : content}
     </StrictMode>,
   );
   const renderError = (message: string) => render(
@@ -23,6 +23,7 @@ function renderApp() {
       <p className="my-4">{message}</p>
       <button className="rounded border px-4 py-2" onClick={() => window.location.reload()}>Reintentar</button>
     </main>,
+    true,
   );
 
   render(<p className="px-6 py-16" role="status">Cargando PULSE…</p>);
@@ -31,7 +32,12 @@ function renderApp() {
     return;
   }
   void import('./App').then(
-    ({ default: App }) => render(<App />),
+    ({ default: App }) => {
+      function onStartupReady() {
+        render(<App onStartupReady={onStartupReady} />, true);
+      }
+      render(<App onStartupReady={showPulse ? onStartupReady : undefined} />);
+    },
     (error: unknown) => {
       console.error('Error al cargar la aplicación', error);
       renderError('Ha fallado la carga de la aplicación. Recarga la página para volver a intentarlo.');

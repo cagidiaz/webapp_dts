@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { FinancialDashboard } from './components/FinancialDashboard';
 import { SalesDashboard } from './components/SalesDashboard';
+import './dashboard-entry.css';
 
 export const DashboardPage: React.FC = () => {
   const { profile } = useAuthStore();

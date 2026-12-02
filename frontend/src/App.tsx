@@ -66,15 +66,26 @@ const RoleGuard = ({ allowedRoles, children }: { allowedRoles: string[], childre
   return <>{children}</>;
 };
 
-const App: React.FC = () => {
+const App: React.FC<{ onStartupReady?: () => void }> = ({ onStartupReady }) => {
   const { setSession } = useAuthStore();
   const [loading, setLoading] = useState(true);
+  const [sessionLoadFailed, setSessionLoadFailed] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
+    let active = true;
+    void supabase.auth.getSession().then(
+      ({ data: { session } }) => {
+        if (!active) return;
+        void setSession(session);
+        setLoading(false);
+      },
+      (error: unknown) => {
+        if (!active) return;
+        console.error('Error al comprobar la sesión', error);
+        setSessionLoadFailed(true);
+        setLoading(false);
+      },
+    );
 
     const {
       data: { subscription },
@@ -87,13 +98,28 @@ const App: React.FC = () => {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [setSession]);
+
+  useEffect(() => {
+    if (!loading) onStartupReady?.();
+  }, [loading, onStartupReady]);
 
   // En las rutas de Outlook Add-in (/outlook-crm y /outlook-addin) no bloqueamos con pantalla en blanco por Supabase
   const isOutlookRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/outlook-');
 
   if (loading && !isOutlookRoute) return <p className="px-6 py-16" role="status">Comprobando la sesión…</p>;
+  if (sessionLoadFailed && !isOutlookRoute) {
+    return (
+      <main className="mx-auto max-w-lg px-6 py-16" role="alert">
+        <h1 className="text-xl font-semibold">No se pudo comprobar la sesión</h1>
+        <button className="mt-4 rounded border px-4 py-2" onClick={() => window.location.reload()}>Reintentar</button>
+      </main>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

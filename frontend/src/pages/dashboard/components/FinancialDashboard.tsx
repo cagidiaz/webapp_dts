@@ -136,7 +136,7 @@ export const FinancialDashboard: React.FC = () => {
 
   if (isLoading) return (
     <div className="flex flex-col gap-6 p-4 animate-pulse">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="dashboard-entry grid grid-cols-1 md:grid-cols-4 gap-6">
         {[1,2,3,4].map(i => <div key={i} className="h-32 bg-gray-100 dark:bg-gray-800 rounded-2xl"></div>)}
       </div>
       <div className="h-100 bg-gray-100 dark:bg-gray-800 rounded-2xl w-full"></div>
@@ -147,10 +147,10 @@ export const FinancialDashboard: React.FC = () => {
   const isKpisLoading = selectedSalesperson ? spLoading : pLoading;
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
+    <div className="space-y-6 pb-12">
       
       {/* Sección Agrupada: Facturación y Presupuestos */}
-      <div className="bg-white dark:bg-surface-card-dark border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-6">
+      <div className="dashboard-entry bg-white dark:bg-surface-card-dark border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-6">
         {/* Cabecera con Título, Subtítulo y Filtro de Comercial */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-150 dark:border-gray-850 pb-3">
           <div>

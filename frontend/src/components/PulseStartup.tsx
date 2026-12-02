@@ -2,23 +2,61 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useUIStore } from '../store/uiStore';
 import './PulseStartup.css';
 
-const duration = 2700;
+const introDuration = 2430;
+const fadeDuration = 270;
 
-export function PulseStartup({ children }: { children?: ReactNode }) {
+export function PulseStartup({ ready = true, children }: { ready?: boolean; children?: ReactNode }) {
   const theme = useUIStore((state) => state.theme);
   const [visible, setVisible] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [introFinished, setIntroFinished] = useState(false);
+  const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const revealing = ready && introFinished;
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = window.setTimeout(() => setVisible(false), reducedMotion ? 400 : duration);
-    return () => window.clearTimeout(timer);
+    let frame = 0;
+
+    function scheduleStart() {
+      window.cancelAnimationFrame(frame);
+      if (document.visibilityState !== 'visible') return;
+
+      // Let the splash background paint before starting the trace.
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (document.visibilityState !== 'visible') return;
+          document.removeEventListener('visibilitychange', scheduleStart);
+          setStarted(true);
+        });
+      });
+    }
+
+    document.addEventListener('visibilitychange', scheduleStart);
+    scheduleStart();
+    return () => {
+      document.removeEventListener('visibilitychange', scheduleStart);
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!started) return;
+    const timer = window.setTimeout(() => setIntroFinished(true), reducedMotion ? 400 : introDuration);
+    return () => window.clearTimeout(timer);
+  }, [started, reducedMotion]);
+
+  useEffect(() => {
+    if (!revealing) return;
+    const timer = window.setTimeout(() => setVisible(false), reducedMotion ? 0 : fadeDuration);
+    return () => window.clearTimeout(timer);
+  }, [revealing, reducedMotion]);
 
   return (
     <>
-      <div style={{ display: 'contents' }} inert={visible}>{children}</div>
+      <div style={{ display: 'contents' }} inert={visible} data-pulse-covered={visible && !revealing ? '' : undefined}>
+        {children}
+      </div>
       {visible && (
-        <div className="pulse-startup" data-theme={theme}>
+        <div className="pulse-startup" data-theme={theme} data-started={started} data-revealing={revealing}>
           <span className="pulse-startup__status" role="status">Iniciando PULSE</span>
           <svg className="pulse-startup__wordmark" viewBox="0 0 728 154" aria-hidden="true">
             <path fillRule="evenodd" d="M5 0H63C113 0 139 16 139 53C139 87 121 105 85 105H29V149Q29 154 24 154H5Q0 154 0 149V5Q0 0 5 0ZM29 30V75H80Q109 75 109 53Q109 30 80 30Z" />

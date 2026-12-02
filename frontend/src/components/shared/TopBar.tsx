@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bell, Moon, Sun, Github } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
 import { useUpdatesStore } from '../../store/updatesStore';
 import { InfoPopover } from '../ui/InfoPopover';
 
 export const TopBar: React.FC = () => {
+  const { pathname } = useLocation();
   const { theme, toggleTheme, pageTitle, pageSubtitle, pageIcon, pageInfoProps } = useUIStore();
   const { profile } = useAuthStore();
   const { 
@@ -55,7 +57,7 @@ export const TopBar: React.FC = () => {
       style={{ left: 'var(--spacing-sidebar-collapsed)' }}
     >
       {/* Page Title Section */}
-      <div className="flex-1 flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
+      <div className={`flex-1 flex items-center gap-4 ${/^\/dashboard\/?$/i.test(pathname) ? 'dashboard-entry' : 'animate-in fade-in slide-in-from-left-4 duration-500'}`}>
         {pageIcon && (
           <div className="shrink-0 text-dts-secondary drop-shadow-sm p-2 bg-gray-100 dark:bg-white/5 rounded-lg border border-gray-200 dark:border-white/10">
             {pageIcon}
