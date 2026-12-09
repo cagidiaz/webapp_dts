@@ -20,12 +20,14 @@ import logo from '../../assets/Logodts_white.svg';
 import { supabase } from '../../api/supabase';
 import apiClient from '../../api/apiClient';
 import { useAuthStore } from '../../store/authStore';
+import { AboutDialog } from '../../pages/help/AboutDialog';
 
 interface NavItem {
   name: string;
   icon: any;
   path?: string;
   children?: { name: string; path: string; roles?: string[] }[];
+  showAbout?: boolean;
   roles?: string[]; // Multiple roles supported
 }
 
@@ -92,13 +94,14 @@ const navItems: NavItem[] = [
       { name: 'Ajustes Generales', path: '/settings' },
     ]
   },
-  { name: 'Ayuda', icon: BookOpen, children: [{ name: 'Manuales de usuario', path: '/help/manuals' }] },
+  { name: 'Ayuda', icon: BookOpen, showAbout: true, children: [{ name: 'Manuales de usuario', path: '/help/manuals' }] },
 ];
 
 export const Sidebar: React.FC = () => {
   const { isSidebarCollapsed, toggleSidebar } = useUIStore();
   const { profile, session } = useAuthStore();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [allowedPermissions, setAllowedPermissions] = useState<any[]>([]);
   const location = useLocation();
   const firstRender = useRef(true);
@@ -174,7 +177,7 @@ export const Sidebar: React.FC = () => {
 
         return true;
       });
-      if (allowedChildren.length === 0) return false;
+      if (allowedChildren.length === 0 && !item.showAbout) return false;
     }
 
     return true;
@@ -230,6 +233,9 @@ export const Sidebar: React.FC = () => {
             {item.children ? (
               <>
                 <button
+                  type="button"
+                  aria-label={item.name}
+                  aria-expanded={!isSidebarCollapsed && openSubmenu === item.name}
                   onClick={() => handleSubmenuToggle(item.name)}
                   className={`
                     w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-300 whitespace-nowrap relative group
@@ -285,6 +291,16 @@ export const Sidebar: React.FC = () => {
                         {child.name}
                       </NavLink>
                     ))}
+                    {item.showAbout && (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setAboutOpen(true)}
+                        className="block rounded-md px-3 py-1 text-left text-[12px] text-gray-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-dts-secondary"
+                      >
+                        Acerca de PULSE
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -354,6 +370,12 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Collapse Toggle */}
+      <AboutDialog
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        canViewManuals={isPathAllowed('/help') && isPathAllowed('/help/manuals')}
+        onOpenManuals={handleLinkClick}
+      />
       <button 
         onClick={toggleSidebar}
         className="absolute -right-3 top-20 bg-dts-secondary text-white rounded-full p-1 shadow-md hover:bg-dts-secondary-dark transition-colors"

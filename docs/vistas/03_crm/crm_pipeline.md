@@ -106,6 +106,8 @@ El tablero Kanban organiza las ofertas comerciales abiertas en 6 columnas dispue
 
 Pulsa el número de **Vencidas**, **Próximas** o **Restantes** para abrir el Kanban y mostrar solo las ofertas abiertas del grupo elegido. Se mantienen visibles todas las columnas y los demás filtros se aplican conjuntamente. El filtro de año empieza en **Todos** y permite seleccionar desde **2025** hasta el año actual. Pulsa **Eliminar filtros** para limpiar el grupo, la búsqueda, el comercial y el tipo, y volver a mostrar todos los años.
 
+**Todos** incluye las ofertas emitidas desde el 1 de enero de 2025. El Kanban, la tabla, los indicadores y la exportación comparten ese límite cuando no se elige un año.
+
 - La fecha prevista en cada tarjeta es roja si es anterior a hoy, amarilla si corresponde a hoy o a los cuatro días naturales siguientes y gris en los demás casos. Las tarjetas de cada columna se ordenan por fecha de cierre prevista.
 - El KPI **Fecha de cierre previsto** cuenta ofertas abiertas en **Vencidas**, **Próximas** y **Restantes**; este último grupo incluye las ofertas sin fecha válida. Los números y sus etiquetas comparten el color de cada categoría.
 - El selector de comercial de Oportunidades excluye a Joaquim Pla por su nombre. La exclusión de la lista no modifica roles, permisos ni registros.

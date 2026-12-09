@@ -4,6 +4,25 @@ import './PulseStartup.css';
 
 const introDuration = 2430;
 const fadeDuration = 270;
+const traceWidth = 1000;
+const tailWidth = 480;
+const sweepDuration = 2125;
+const tracePoints = [
+  [0, 110], [111, 110], [128, 95], [144, 119], [167, 43], [190, 166],
+  [211, 93], [225, 110], [495, 110], [523, 99], [547, 118], [577, 30],
+  [607, 177], [636, 85], [652, 110], [traceWidth + 40, 110],
+];
+const tracePath = 'M' + tracePoints.map(([x, y]) => `${x} ${y}`).join('L');
+const markerEndX = tracePoints[tracePoints.length - 1][0];
+const markerDuration = sweepDuration * markerEndX / (traceWidth + tailWidth);
+const traceDistances = tracePoints.reduce<number[]>((distances, [x, y], index) => {
+  const [previousX, previousY] = tracePoints[Math.max(0, index - 1)];
+  distances.push((distances[index - 1] ?? 0) + Math.hypot(x - previousX, y - previousY));
+  return distances;
+}, []);
+// Match the mask's horizontal speed through the peaks and flat sections.
+const markerTimes = tracePoints.map(([x]) => x / markerEndX).join(';');
+const markerDistances = traceDistances.map((distance) => distance / traceDistances[traceDistances.length - 1]).join(';');
 
 export function PulseStartup({ ready = true, children }: { ready?: boolean; children?: ReactNode }) {
   const theme = useUIStore((state) => state.theme);
@@ -68,33 +87,51 @@ export function PulseStartup({ ready = true, children }: { ready?: boolean; chil
               DTS INSTRUMENTS
             </text>
           </svg>
-          <svg className="pulse-startup__trace" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+          {started && !reducedMotion && <svg className="pulse-startup__trace" viewBox={`0 0 ${traceWidth} 220`} preserveAspectRatio="none" aria-hidden="true">
             <defs>
+              <path id="pulse-startup-wave" d={tracePath} vectorEffect="non-scaling-stroke" />
+              <path id="pulse-startup-dot" d="M-.05 0H.05" vectorEffect="non-scaling-stroke" />
               <linearGradient id="pulse-startup-ink" x1="0%" x2="100%">
                 <stop offset="0%" stopColor="var(--pulse-quiet)" />
                 <stop offset="37%" stopColor="var(--pulse-cyan)" />
                 <stop offset="78%" stopColor="var(--pulse-orange)" />
                 <stop offset="100%" stopColor="var(--pulse-orange)" />
               </linearGradient>
-              <mask id="pulse-startup-sweep" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="220">
+              <mask id="pulse-startup-sweep" maskUnits="userSpaceOnUse" x="0" y="0" width={traceWidth} height="220">
                 <linearGradient id="pulse-startup-tail" x1="0%" x2="100%">
                   <stop offset="0%" stopColor="white" stopOpacity="0" />
                   <stop offset="44%" stopColor="white" />
                 </linearGradient>
-                <rect className="pulse-startup__sweep" x="-480" y="0" width="480" height="220" fill="url(#pulse-startup-tail)" />
+                <rect x={-tailWidth} y="0" width={tailWidth} height="220" fill="url(#pulse-startup-tail)">
+                  <animate attributeName="x" from={-tailWidth} to={traceWidth} dur={`${sweepDuration}ms`} fill="freeze" />
+                </rect>
               </mask>
             </defs>
-            <path
-              d="M0 110H111L128 95L144 119L167 43L190 166L211 93L225 110H495L523 99L547 118L577 30L607 177L636 85L652 110H1000"
+            <g
               fill="none"
               stroke="url(#pulse-startup-ink)"
-              strokeWidth="5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
               mask="url(#pulse-startup-sweep)"
-            />
-          </svg>
+            >
+              <use href="#pulse-startup-wave" strokeWidth="15" opacity=".11" />
+              <use href="#pulse-startup-wave" strokeWidth="9" opacity=".25" />
+              <use href="#pulse-startup-wave" strokeWidth="4" />
+            </g>
+            <g className="pulse-startup__head" strokeLinecap="round">
+              <animateMotion
+                path={tracePath}
+                dur={`${markerDuration}ms`}
+                calcMode="linear"
+                keyTimes={markerTimes}
+                keyPoints={markerDistances}
+                fill="freeze"
+              />
+              <use href="#pulse-startup-dot" stroke="var(--pulse-cyan)" strokeWidth="24" opacity=".17" />
+              <use href="#pulse-startup-dot" stroke="var(--pulse-cyan)" strokeWidth="15" opacity=".42" />
+              <use href="#pulse-startup-dot" stroke="var(--pulse-point)" strokeWidth="8" />
+            </g>
+          </svg>}
         </div>
       )}
     </>

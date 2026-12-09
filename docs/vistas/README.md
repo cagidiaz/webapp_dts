@@ -10,7 +10,7 @@ Los documentos están organizados físicamente en **carpetas temáticas estructu
 
 ## 🗂️ Índice por Módulos y Carpetas
 
-La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE espera a que la pestaña esté visible y el navegador pueda dibujar el fondo. Si la carga tarda más que la animación, el logo queda visible hasta que la app monte su primera pantalla. El electro cruza por delante de PULSE y su firma DTS INSTRUMENTS. El arranque usa el tema guardado o, en la primera visita, la preferencia del dispositivo. Con movimiento reducido se muestra el logo estático. Las páginas de Outlook conservan su propio arranque.
+La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE espera a que la pestaña esté visible y el navegador pueda dibujar el fondo. Si la carga tarda más que la animación, el logo queda visible hasta que la app monte su primera pantalla. Un punto luminoso guía el trazo del electro cuando cruza por delante de PULSE y su firma DTS INSTRUMENTS. El arranque usa el tema guardado o, en la primera visita, la preferencia del dispositivo. Con movimiento reducido se muestra el logo estático. Las páginas de Outlook conservan su propio arranque.
 
 ### 1. 📊 Paneles de Control (`01_dashboards/`)
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
@@ -260,6 +260,8 @@ Actualizadas las vistas [Clientes](03_crm/crm_clientes.md), [Contactos y Emails]
 
 ### Ayuda y manuales disponibles en la app
 
+**Acerca de PULSE** muestra la identificación de la aplicación, la compilación, la revisión disponible y las vías de soporte. Se abre desde el menú Ayuda sin salir de la pantalla actual y dibuja un electrocardiograma breve en la cabecera.
+
 Nueva vista [Ayuda → Manuales de usuario](06_administracion_configuracion/ayuda_manuales_usuario.md), ruta `/help/manuals`, con ficha del manual CRM, versión, fecha, tamaño, visualización y descarga autenticadas. El acceso se mantiene únicamente en el menú Ayuda, sin enlaces adicionales en las vistas CRM. Utiliza permisos existentes y no requiere SQL. El manual Markdown y PDF incorporan el procedimiento para descargarlo desde la app.
 
 
@@ -286,3 +288,5 @@ Retirada la excepción global TLS del servicio de usuarios. Se mantiene la gesti
 ### Agenda diaria y ofertas - 6/11/2026
 
 Actualizadas las vistas de [Dashboard](01_dashboards/dashboard.md) y [Oportunidades](03_crm/crm_pipeline.md), el manual general y el manual de CRM: acceso desde la agenda a Eventos del contacto, totales ofertado y ponderado por fase, y tabla de ofertas con desplazamiento propio y presentación progresiva. Cambios locales; despliegue y validación visual pendientes.
+
+Oportunidades aplica el límite desde 2025 también al seleccionar Todos.

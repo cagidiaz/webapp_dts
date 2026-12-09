@@ -1,0 +1,21 @@
+.about-ecg {
+  --about-ecg-start: #007c88;
+  --about-ecg-end: #b94b12;
+}
+
+.dark .about-ecg {
+  --about-ecg-start: #3ce1ed;
+  --about-ecg-end: #ff872c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-ecg__trace {
+    stroke-dasharray: 1;
+    animation: about-ecg-draw 900ms ease-out;
+  }
+}
+
+@keyframes about-ecg-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}

@@ -5,6 +5,7 @@
   --pulse-quiet: #328ac0;
   --pulse-cyan: #3ce1ed;
   --pulse-orange: #ff872c;
+  --pulse-point: #efffff;
   position: fixed;
   z-index: 9999;
   inset: 0;
@@ -26,6 +27,7 @@
   --pulse-quiet: #23689b;
   --pulse-cyan: #007c88;
   --pulse-orange: #b94b12;
+  --pulse-point: #005964;
 }
 
 .pulse-startup__wordmark {
@@ -48,10 +50,7 @@
   position: absolute;
   width: 100%;
   height: clamp(7rem, 27vw, 14rem);
-}
-
-.pulse-startup[data-started='true'] .pulse-startup__sweep {
-  animation: pulse-startup-sweep 2125ms linear both;
+  overflow: hidden;
 }
 
 .pulse-startup__status {
@@ -66,10 +65,6 @@
   0%, 29% { opacity: 0; transform: scale(.88); }
   37% { opacity: 1; transform: scale(1.09); }
   45%, 100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes pulse-startup-sweep {
-  to { transform: translateX(1480px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

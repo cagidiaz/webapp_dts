@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OfferLinkedEvents } from './OfferLinkedEvents';
+import { OfferClosingDatePicker } from './OfferClosingDatePicker';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { 
   getAllCrmQuotes, 
@@ -1088,12 +1089,10 @@ export const CrmPipeline: React.FC<CrmPipelineProps> = ({
 
                 <div className="contents">
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Cierre Previsto</label>
-                    <input 
-                      type="date" 
+                    <span className="block text-xs font-bold text-gray-400 uppercase mb-1">Cierre Previsto</span>
+                    <OfferClosingDatePicker
                       value={offerDateInputValue(selectedQuote.cierreprev_date)}
-                      onChange={(e) => handleFieldChange('cierreprev_date', e.target.value || null)}
-                      className="w-full bg-slate-50 dark:bg-dts-primary-dark border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-dts-secondary"
+                      onSelect={(date) => handleFieldChange('cierreprev_date', date)}
                     />
                   </div>
                   <div>

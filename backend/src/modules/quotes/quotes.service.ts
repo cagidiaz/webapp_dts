@@ -421,6 +421,7 @@ export class QuotesService {
     const where: Prisma.sales_quotesWhereInput = { ...scope };
     if (!scope.salesperson_code && params.salespersonCode) where.salesperson_code = params.salespersonCode;
     if (params.year) where.document_date = yearRange(params.year);
+    else if (!params.contactId) where.document_date = { gte: yearRange(2025).gte };
     if (params.contactId) {
       where.offer_followup = { is: { contact: { id: params.contactId } } };
     }

@@ -10,6 +10,10 @@ Centralizar las guías de uso y permitir consultar el manual CRM o descargarlo p
 
 ## 2. Accesos y uso
 
+**Ayuda → Acerca de PULSE** abre un diálogo con la descripción de la app, la fecha de compilación o arranque del servidor de desarrollo, la revisión de Git cuando está disponible y los accesos a manuales y novedades. Los manuales conservan sus permisos habituales. La ficha obtiene sus metadatos de Vite durante la compilación y admite `VITE_APP_VERSION` y `VITE_APP_REVISION` opcionales para versiones publicadas.
+
+El electrocardiograma de la cabecera se dibuja una vez al abrir el diálogo. Con movimiento reducido aparece estático.
+
 1. Menú lateral **Ayuda → Manuales de usuario**.
 2. **Ver PDF** abre una pestaña durante el clic y recupera el documento con JWT antes de mostrarlo. Si el navegador bloquea la ventana, se informa al usuario.
 3. **Descargar PDF** recupera el mismo documento y guarda un archivo cuyo nombre incluye su versión.
