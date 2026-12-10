@@ -976,7 +976,6 @@ model crm_prospect_activities {
 model crm_offer_followups {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   document_no String @unique @db.VarChar(50)
-  source String @default("APP") @db.VarChar(10)
   version Int @default(1)
   estado_oferta String? @db.VarChar(50)
   probabilidad_exito Decimal? @db.Decimal(5, 2)
@@ -1152,7 +1151,6 @@ model crm_pipeline_cut_rows {
   owner_id String? @db.Uuid
   salesperson_code String? @db.VarChar(50)
   phase String? @db.VarChar(50)
-  source String @db.VarChar(20)
   amount Decimal? @db.Decimal(18,4)
   probability Decimal? @db.Decimal(5,2)
   payload Json

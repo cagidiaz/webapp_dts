@@ -159,7 +159,7 @@ Al marcar una oferta como Ganada o Perdida, el comercial debe seleccionar obliga
 * **Cortes Manuales:** En **CRM → Oportunidades → Cortes**, Admin o Dirección introducen un motivo y pulsan **Crear corte manual**. Cuando está publicado, se puede consultar y descargar en CSV. Los comerciales autorizados consultan solo su ámbito congelado.
 * **Datos capturados:** Los cortes nuevos congelan el importe sin IVA y los datos de documento de `sales_quotes`, el seguimiento de `crm_offer_followups` y la próxima acción pendiente de los eventos vinculados. También guardan los prospectos. Una oferta sin seguimiento conserva los datos de BC y aparece en **Calidad de datos** con el seguimiento vacío.
 * **Inmutabilidad y Revisiones:** Un corte publicado (`PUBLISHED`) jamás se altera. Si se produce una corrección operativa, se crea una nueva captura denominada *Revisión* enlazada al corte original mediante `supersedes_id`.
-* **Comparaciones:** Los cortes anteriores se mantienen consultables. La comparación de movimientos requiere dos cortes con las mismas reglas. Los cortes anteriores a esta migración no se comparan con los nuevos porque el cambio de fuente podría parecer un cambio real de la oferta.
+* **Comparaciones:** El histórico anterior se vació el 10 de diciembre de 2026. La comparación de movimientos requiere dos cortes con las mismas reglas. Los cortes nuevos aplican las fases del CRM y el CSV se exporta sin la columna Fuente.
 
 ### 4.2 Ocho Informes Analíticos Congelados (`CutAnalytics.tsx`)
 Al seleccionar un corte publicado, la pantalla despliega un panel de inteligencia de negocio con 8 informes que operan exclusivamente sobre los datos congelados:
@@ -217,7 +217,7 @@ POST   /crm-prospects/:id/activities           -> Registrar actividad local
 PATCH  /crm-prospects/:id/activities/:actId    -> Completar / editar actividad
 
 # Ofertas y Fases
-GET    /quotes/crm                             -> Pipeline de ofertas con fuente resuelta (BC/APP)
+GET    /quotes/crm                             -> Pipeline de ofertas con seguimiento del CRM
 GET    /quotes/crm/pilot/close-reasons         -> Catálogo oficial cerrado de motivos de cierre
 PATCH  /quotes/:id/followup                    -> Transición de fase con nota, fecha y motivo
 
@@ -244,7 +244,7 @@ Las seis fases abiertas se presentan en una sola fila de columnas iguales, sin s
 
 ## Actualización de permisos CRM - 5 de noviembre de 2026
 
-El acceso a cada vista se gestiona mediante permisos de rol. Admin y Dirección tienen ámbito global en las vistas autorizadas y pueden editar los datos habilitados, crear y editar prospectos, registrar actividades y gestionar potencialidad. Pueden crear cortes manuales indicando el motivo obligatorio. El acceso individual anterior de Antoni a Oportunidades se ha retirado y depende del rol. Los seguimientos de ofertas solo se editan desde la app con fuente APP; las tablas sincronizadas desde Business Central siguen siendo de lectura. Los 11 casos funcionales fueron confirmados por el usuario; la actualización y ejecución de las pruebas automatizadas sigue pendiente.
+El acceso a cada vista se gestiona mediante permisos de rol. Admin y Dirección tienen ámbito global en las vistas autorizadas y pueden editar los datos habilitados, crear y editar prospectos, registrar actividades y gestionar potencialidad. Pueden crear cortes manuales indicando el motivo obligatorio. El acceso individual anterior de Antoni a Oportunidades se ha retirado y depende del rol. El seguimiento de las ofertas se edita en el CRM según los permisos y la cartera; las tablas sincronizadas desde Business Central siguen siendo de lectura. Los 11 casos funcionales fueron confirmados por el usuario; la actualización y ejecución de las pruebas automatizadas sigue pendiente.
 
 En Contactos Prospectos la ficha muestra Información, Timeline y Eventos. El registro de emails para prospectos queda pendiente. Las indicaciones anteriores de esta documentación que limiten Dirección a consulta quedan sustituidas por esta actualización.
 
@@ -267,7 +267,7 @@ En Oportunidades > Ofertas, cada tarjeta del Kanban muestra el número de oferta
 
 La vista de tabla conserva los filtros y abre la ficha al pulsar una fila. Tiene cabecera fija, desplazamiento vertical y horizontal dentro del área de la tabla y muestra las filas en bloques de 50 al bajar. La consulta inicial sigue recuperando todas las ofertas para calcular los indicadores y el Kanban; los bloques limitan las filas representadas, no las descargadas. Cambiar los filtros reinicia la cantidad visible.
 
-El seguimiento activo se lee y edita en `crm_offer_followups` según los permisos y la cartera. Si falta el seguimiento, la ficha indica que está pendiente de sincronización. La columna `source` se conserva durante la transición de n8n.
+El seguimiento activo se lee y edita en `crm_offer_followups` según los permisos y la cartera. Si falta el seguimiento, la ficha indica que está pendiente de sincronización. Desde el 10 de diciembre de 2026, la tabla de seguimiento ya no contiene `source`. n8n sincroniza el contacto desde Business Central y conserva los campos comerciales editados en el CRM.
 
 ## Actualización: Exportación XLSX y mejoras en filtros de Ofertas (10 de noviembre de 2026)
 
@@ -297,7 +297,7 @@ En **CRM → Oportunidades (Pestaña Ofertas)** en modo piloto, cada columna del
 
 ### Actualización del historial de ofertas 12 de noviembre de 2026
 
-El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen; el seguimiento de fuente BC continúa en solo lectura.
+El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen.
 
 Comprobación automática inicial: compilación backend y 40 pruebas. El usuario confirmó posteriormente la vinculación de eventos en la app local.
 

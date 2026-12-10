@@ -62,13 +62,13 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
   }
   async export(userId:string,id:string) {
     const detail=await this.detail(userId,id);
-    const header=['Tipo','Referencia','Empresa','Comercial','Fase','Fuente','Importe sin IVA','Probabilidad','Cierre previsto','Motivo ganada','Motivo perdida','Captura real'];
-    const lines=detail.rows.map(row=>{const payload=row.payload as any;return [row.entity_type,row.entity_key,payload.company_name||payload.customer_name,row.salesperson_code,row.phase,row.source,row.amount?.toString(),row.probability?.toString(),payload.cierreprev_date,payload.motivo_ganada,payload.motivo_perdida,detail.cut.captured_at?.toISOString()].map(csvCell).join(';');});
+    const header=['Tipo','Referencia','Empresa','Comercial','Fase','Importe sin IVA','Probabilidad','Cierre previsto','Motivo ganada','Motivo perdida','Captura real'];
+    const lines=detail.rows.map(row=>{const payload=row.payload as any;return [row.entity_type,row.entity_key,payload.company_name||payload.customer_name,row.salesperson_code,row.phase,row.amount?.toString(),row.probability?.toString(),payload.cierreprev_date,payload.motivo_ganada,payload.motivo_perdida,detail.cut.captured_at?.toISOString()].map(csvCell).join(';');});
     return '\uFEFF'+[header.map(csvCell).join(';'),...lines].join('\r\n');
   }
   async reports(userId:string,id:string) {
     const detail=await this.detail(userId,id);
-    return cutReports(detail.rows, detail.cut.captured_at!, detail.cut.rules_version);
+    return cutReports(detail.rows, detail.cut.captured_at!);
   }
   async compare(userId:string,id:string,baselineId:string) {
     if(id===baselineId)throw new BadRequestException('Selecciona dos cortes distintos.');
@@ -145,7 +145,7 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
           rows.push({
             cut_id: id, entity_type: 'OFFER', entity_key: quote.document_no, owner_id: null,
             salesperson_code: quote.salesperson_code, phase: effective.estado_oferta,
-            source: 'APP', amount: quote.amount, probability: effective.probabilidad_exito,
+            amount: quote.amount, probability: effective.probabilidad_exito,
             payload: json({
               ...quote, ...effective, ...offerBuyerDisplay(followup?.contact),
               customer_name: customer?.name, imported_updated_at: quote.updated_at,
@@ -160,7 +160,7 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
           const next = nextEvents.get(followup.document_no);
           rows.push({
             cut_id: id, entity_type: 'OFFER', entity_key: followup.document_no,
-            owner_id: null, phase: effective.estado_oferta, source: 'APP', amount: null,
+            owner_id: null, phase: effective.estado_oferta, amount: null,
             probability: effective.probabilidad_exito,
             payload: json({
               ...effective, ...offerBuyerDisplay(followup.contact), missing_bc: true, missing_fields: ['importe', 'cliente BC'],
@@ -168,7 +168,7 @@ export class PipelineCutsService implements OnModuleInit, OnModuleDestroy {
             }),
           });
         }
-        for(const prospect of prospects) rows.push({cut_id:id,entity_type:'PROSPECT',entity_key:prospect.id,owner_id:prospect.owner_id,phase:prospect.archived_at?'Archivado':prospect.converted_at?'Convertido':`Fase ${prospect.phase}`,source:'APP',payload:json(prospect)});
+        for(const prospect of prospects) rows.push({cut_id:id,entity_type:'PROSPECT',entity_key:prospect.id,owner_id:prospect.owner_id,phase:prospect.archived_at?'Archivado':prospect.converted_at?'Convertido':`Fase ${prospect.phase}`,payload:json(prospect)});
         for(let start=0;start<rows.length;start+=500)await tx.crm_pipeline_cut_rows.createMany({data:rows.slice(start,start+500)});
         const count=await tx.crm_pipeline_cut_rows.count({where:{cut_id:id}});
         if(count!==rows.length)throw new Error('Recuento no conciliado');

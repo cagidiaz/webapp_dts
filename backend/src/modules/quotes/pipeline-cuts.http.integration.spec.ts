@@ -70,7 +70,7 @@ integration('API HTTP de cortes con PostgreSQL aislado y esquema Prisma', () => 
     expect(linked.body).toEqual([expect.objectContaining({ document_no: 'OF-ACI', contacto_nombre: 'Comprador inicial', contacto_email: 'comprador@example.invalid' })]);
     await api().post('/api/quotes/crm/pilot/initialize').set(adminAuth()).expect(404);
     await api().get('/api/quotes/crm/pilot/status').set(adminAuth()).expect(404);
-    expect(await prisma.crm_offer_followups.findUnique({ where: { document_no: 'OF-BOB' } })).toEqual(expect.objectContaining({ source: 'BC', version: 1, oferta_type: null }));
+    expect(await prisma.crm_offer_followups.findUnique({ where: { document_no: 'OF-BOB' } })).toEqual(expect.objectContaining({ version: 1, oferta_type: null }));
     await api().get('/api/crm-pipeline-cuts/access').expect(401);
     const pilot = await api().get('/api/crm-pipeline-cuts/access').set(pilotAuth()).expect(200);
     expect(pilot.body).toMatchObject({ enabled: true, canCreate: false, canViewAll: false });
@@ -106,7 +106,7 @@ integration('API HTTP de cortes con PostgreSQL aislado y esquema Prisma', () => 
     expect(list.body.map((cut: any) => cut.id)).toContain(baselineId);
     const detail = await api().get(`/api/crm-pipeline-cuts/${baselineId}`).set(adminAuth()).expect(200);
     expect(detail.body.total).toBe(4);
-    expect(detail.body.rows.find((row: any) => row.entity_key === 'OF-ACI')).toMatchObject({ phase: 'negociación', source: 'APP', amount: '1234.5678', probability: '55' });
+    expect(detail.body.rows.find((row: any) => row.entity_key === 'OF-ACI')).toMatchObject({ phase: 'negociación', amount: '1234.5678', probability: '55' });
 
     const reports = await api().get(`/api/crm-pipeline-cuts/${baselineId}/reports`).set(adminAuth()).expect(200);
     expect(reports.body.summary.offers).toBe(2);

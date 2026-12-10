@@ -51,9 +51,12 @@ INSERT INTO contacts (contact_no, client_id, name, business_relation, updated_at
 INSERT INTO crm_offer_followups (document_no, estado_oferta, probabilidad_exito, oferta_type, cierreprev_date, contacto_id)
  VALUES ('OF-ACI', 'negociacion', 55, 'proyecto', DATE '2026-12-15','CONTACT-ACI');
 
--- Simula la copia de seguimiento entregada por n8n para el comercial fuera del piloto.
-INSERT INTO crm_offer_followups (document_no, source, estado_oferta, probabilidad_exito, contacto_id)
- VALUES ('OF-BOB', 'BC', 'ganada', 100, 'CONTACT-BOB');
+-- Reproduce en la base aislada la retirada de source en producción.
+ALTER TABLE public.crm_offer_followups DROP COLUMN source RESTRICT;
+
+-- Simula el seguimiento de una oferta del comercial.
+INSERT INTO crm_offer_followups (document_no, estado_oferta, probabilidad_exito, contacto_id)
+ VALUES ('OF-BOB', 'ganada', 100, 'CONTACT-BOB');
 
 INSERT INTO crm_prospects (id, owner_id, company_name, company_normalized, phase) VALUES
  ('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Prospecto piloto', 'prospecto piloto', 0),
