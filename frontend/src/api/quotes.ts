@@ -12,7 +12,6 @@ export const OFFER_PHASES = [
 ] as const;
 
 export interface SalesQuote {
-  followup_source?: 'APP' | 'BC' | null;
   followup_version?: number | null;
   id: string;
   document_type: string | null;
@@ -140,7 +139,6 @@ export interface CRMQuoteActivity {
 }
 
 export interface CRMQuote {
-  followup_source?: 'APP' | 'BC' | null;
   followup_version?: number | null;
   followup_owner_id?: string | null;
   id: string;

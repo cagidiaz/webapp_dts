@@ -87,7 +87,7 @@ export const CrmPipeline: React.FC<CrmPipelineProps> = ({
   const [transitionReason, setTransitionReason] = useState('');
   const [transitionType, setTransitionType] = useState('');
   const [transitionDate, setTransitionDate] = useState('');
-  const canEdit = (quote: CRMQuote) => canEditOffers && quote.followup_source === 'APP' && !!quote.followup_version;
+  const canEdit = (quote: CRMQuote) => canEditOffers && quote.followup_version != null;
   const { profile } = useAuthStore();
   const queryClient = useQueryClient();
 
@@ -116,7 +116,7 @@ export const CrmPipeline: React.FC<CrmPipelineProps> = ({
   const { data: closeReasons } = useQuery({
     queryKey: ['offer-close-reasons', profile?.id, profile?.roleId],
     queryFn: getOfferCloseReasons,
-    enabled: canEditOffers && (selectedQuote?.followup_source === 'APP' || pendingDropQuote?.followup_source === 'APP'),
+    enabled: Boolean((selectedQuote && canEdit(selectedQuote)) || (pendingDropQuote && canEdit(pendingDropQuote))),
   });
 
   // Activity Form State
@@ -954,7 +954,6 @@ export const CrmPipeline: React.FC<CrmPipelineProps> = ({
                       >
                         <td className="px-4 py-3 font-bold font-mono text-xs text-dts-primary dark:text-dts-secondary whitespace-nowrap">
                           {quote.document_no}
-                          {quote.followup_source && <span className="ml-2 text-[9px] font-normal text-gray-400">Seguimiento {quote.followup_source === 'APP' ? 'app' : 'BC'}</span>}
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
                           {quote.document_date ? new Date(quote.document_date).toLocaleDateString() : '---'}
@@ -1024,7 +1023,7 @@ export const CrmPipeline: React.FC<CrmPipelineProps> = ({
       >
         {selectedQuote && (
           <><fieldset disabled={!canEdit(selectedQuote) || updateQuoteMutation.isPending} className="space-y-3 pb-2 min-w-0">
-            {!selectedQuote.followup_version && <p className="text-xs text-gray-500">Esta oferta aún no tiene ficha de seguimiento.</p>}
+            {!selectedQuote.followup_version && <p className="text-xs text-gray-500">Seguimiento pendiente de sincronización.</p>}
             {updateQuoteMutation.isError && <p role="alert" className="text-xs text-rose-500">No se pudo guardar. Revisa los datos y recarga la oferta si su versión ha cambiado.</p>}
             <div className="bg-slate-50 dark:bg-white/2 p-3 rounded-xl border border-slate-100 dark:border-white/5 space-y-3">
               <div>

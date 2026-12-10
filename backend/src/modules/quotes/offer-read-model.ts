@@ -32,7 +32,6 @@ export const offerFollowupSummarySelect = {
 export const offerFollowupSelect = {
   ...offerFollowupSummarySelect,
   id: true,
-  source: true,
   version: true,
   observaciones: true,
   contacto_id: true,
@@ -74,7 +73,6 @@ export function offerFollowupDetail(followup: FollowupDetail | null) {
   return {
     ...offerFollowupSummary(followup),
     crm_id: followup?.id ?? null,
-    followup_source: followup?.source ?? null,
     followup_version: followup?.version ?? null,
     observaciones: followup?.observaciones ?? null,
     contacto_id: followup?.contacto_id ?? null,

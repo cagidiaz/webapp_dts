@@ -90,7 +90,7 @@ describe('Seguimiento de ofertas en Ventas y CRM', () => {
     quote.offer_followup = null;
     for (const row of [await service.getById(quote.id, 'vendedor'), ...(await service.getAllCrm({}, 'vendedor'))]) {
       expect(row).toMatchObject({
-        document_no: 'OF1', followup_source: null, followup_version: null,
+        document_no: 'OF1', followup_version: null,
         estado_oferta: null, probabilidad_exito: null, cierreprev_date: null, observaciones: null,
       });
     }

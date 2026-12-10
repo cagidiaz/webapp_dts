@@ -1,6 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { OfferFollowupService } from './offer-followup.service';
-import { OfferSourceContext } from './offer-source-context';
 
 describe('Seguimiento APP independiente de BC', () => {
   const local={id:'local',document_no:'OF1',source:'APP',version:1,estado_oferta:'en negociación',probabilidad_exito:50,cierreprev_date:null,motivo_ganada:null,motivo_perdida:null,observaciones:'',activities:[]};
@@ -40,22 +39,6 @@ describe('Seguimiento APP independiente de BC', () => {
     await service.save('pilot', 'bc1', { followup_version: 1, observaciones: 'Nota local' });
     expect(db.crm_offer_followups.updateMany).toHaveBeenCalled();
   });
-  it('conserva seguimiento al actualizar y recrear BC, pero recoge sus nuevos importes',()=>{
-    const source=new OfferSourceContext([local]);
-    for(const quote of [imported,{...imported,id:'bc-recreated',amount:2000,estado_oferta:'perdida',probabilidad_exito:0}]){
-      const effective=source.overlay(quote);expect(effective.estado_oferta).toBe('negociación');expect(effective.probabilidad_exito).toBe(55);expect(effective.cierreprev_date).toBeNull();expect(effective.observaciones).toBe('');expect(effective.amount).toBe(quote.amount);expect(effective.followup_source).toBe('APP');
-    }
-  });
-  it('deriva la próxima acción de los eventos vinculados y no de la planificación antigua', () => {
-    const due = new Date('2026-12-01');
-    const source = new OfferSourceContext([local], [{ oferta_vinculada: 'OF1', title: 'Llamar', due_date: due }]);
-    expect(source.overlay(imported)).toEqual(expect.objectContaining({ proxima_accion: 'Llamar', fecha_proxima_accion: due }));
-    expect(new OfferSourceContext([local]).overlay(imported).proxima_accion).toBeNull();
-  });
-  it('la fuente depende de la oferta y los demás comerciales siguen leyendo BC',()=>{
-    const source=new OfferSourceContext([local]);const other=source.overlay({...imported,document_no:'OF2',estado_oferta:'enviada'});
-    expect(other.followup_source).toBe('BC');expect(other.estado_oferta).toBe('enviada');expect(other.sales_quotes_crm.estado_oferta).toBe('enviada');
-  });
   it('usa el código real de la cartera y edita el seguimiento recibido de n8n', async () => {
     await service.save('pilot', 'bc1', { followup_version: 1, observaciones: 'Actualizada' });
     expect(db.sales_quotes.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'bc1', salesperson_code: 'REAL_CODE' } }));
@@ -83,19 +66,17 @@ describe('Seguimiento APP independiente de BC', () => {
     expect(db.crm_offer_followups.updateMany).not.toHaveBeenCalled();
     expect(db.crm_offer_activities.create).not.toHaveBeenCalled();
   });
-  it('rechaza escribir seguimiento de origen BC sin adoptarlo automáticamente', async () => {
+  it('edita el seguimiento aunque conserve la marca histórica BC', async () => {
     db.crm_offer_followups.findUnique.mockResolvedValue({ ...local, source: 'BC' });
-    await expect(service.save('pilot','bc1',{ followup_version: 1 })).rejects.toThrow('sigue gestionada desde BC');
-    expect(db.crm_offer_followups.updateMany).not.toHaveBeenCalled();
-    expect(db.crm_offer_followups.upsert).not.toHaveBeenCalled();
+    await service.save('pilot', 'bc1', { followup_version: 1, observaciones: 'Nota CRM' });
+    expect(db.crm_offer_followups.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: local.id, version: 1 },
+    }));
   });
-  it('si falta seguimiento APP, registrar una actividad del piloto no cae en la escritura heredada', async () => {
-    for (const record of [null, { ...local, source: 'BC' }]) {
-      db.crm_offer_followups.findUnique.mockResolvedValue(record);
-      await expect(service.activities('pilot', 'bc1', { tipo: 'Nota', notas: 'Prueba', fecha: '2026-10-14' })).rejects.toThrow(record ? 'solo lectura' : 'aún no está disponible desde n8n');
-    }
+  it('si falta el seguimiento, registrar una actividad espera a n8n', async () => {
+    db.crm_offer_followups.findUnique.mockResolvedValue(null);
+    await expect(service.activities('pilot', 'bc1', { tipo: 'Nota', notas: 'Prueba', fecha: '2026-10-14' })).rejects.toThrow('aún no está disponible desde n8n');
     expect(db.crm_offer_activities.create).not.toHaveBeenCalled();
-    expect(db.crm_offer_followups.upsert).not.toHaveBeenCalled();
   });
   it('edita solo la tabla local y conserva propietario y marca de fuente',async()=>{
     await service.save('pilot','bc1',{observaciones:'',followup_version:1});const fields=db.crm_offer_followups.updateMany.mock.calls[0][0].data;
@@ -168,7 +149,7 @@ describe('Seguimiento APP independiente de BC', () => {
     expect(db.crm_offer_activities.update).not.toHaveBeenCalled();
   });
 
-  it('una copia BC consulta el historial CRM sin permitir editar el seguimiento', async () => {
+  it('consulta el historial CRM sin depender de la marca histórica BC', async () => {
     db.crm_offer_followups.findUnique.mockResolvedValue({ ...local, source: 'BC' });
     expect(await service.activities('pilot', 'bc1')).toEqual([]);
     expect(db.crm_offer_activities.findMany).toHaveBeenCalled();

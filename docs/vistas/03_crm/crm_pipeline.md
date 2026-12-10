@@ -52,7 +52,7 @@ Para conciliar la operativa comercial ágil con la integridad absoluta de datos 
 
 Oportunidades ya no depende de un piloto, de un correo concreto ni de `CRM_PROSPECTS_PILOT_ENABLED`. El administrador asigna el acceso desde Gestión de Usuarios mediante los permisos **CRM** y **CRM: Oportunidades** del rol; ambos deben estar concedidos. El backend comprueba estos permisos también para Admin. Si falla la comprobación, la vista muestra un aviso y no abre un pipeline alternativo.
 
-- **Admin:** consulta global, creación de prospectos propios, edición de datos y fases de cualquier prospecto y seguimiento APP de cualquier comercial. No cambia propietarios; archivo, restauración y vinculación de prospectos conservan sus restricciones de propietario.
+- **Admin:** consulta global, creación de prospectos propios, edición de datos y fases de cualquier prospecto y seguimiento de cualquier comercial. No cambia propietarios; archivo, restauración y vinculación de prospectos conservan sus restricciones de propietario.
 - **Dirección:** consulta global y creación de cortes manuales; sin edición comercial.
 - **Otros roles autorizados, incluido Tester:** prospectos propios y ofertas de su código comercial. Un código comercial ausente no concede acceso global.
 - **Business Central y n8n:** las ofertas se crean en BC. n8n actualiza el documento en `sales_quotes` y crea el seguimiento `APP` vacío cuando falta para una oferta desde 2025 que dispone de contacto válido. El CRM lee el seguimiento de `crm_offer_followups`. Con permisos de edición y de cartera, se pueden modificar las filas `APP`. Las filas `BC` o sin seguimiento se consultan en solo lectura.
@@ -146,7 +146,7 @@ Al marcar una oferta como Ganada o Perdida, el comercial debe seleccionar obliga
 
 ### 3.5 Datos de la oferta y seguimiento comercial
 * **Datos Documentales (BC):** Cliente, importes brutos, descuentos, fecha de emisión y estado contable proceden de Business Central (solo lectura).
-* **Seguimiento Comercial (APP):** Las ofertas con seguimiento APP almacenan su seguimiento en tablas independientes (`crm_offer_followups` y `crm_offer_activities`), evitando que sincronizaciones automáticas de n8n sobrescriban fases, notas o probabilidades locales.
+* **Seguimiento comercial:** Las ofertas almacenan su seguimiento en tablas independientes (`crm_offer_followups` y `crm_offer_activities`), evitando que sincronizaciones automáticas de n8n sobrescriban fases, notas o probabilidades locales.
 * **Lectura y edición de ofertas:** El listado y la ficha leen de `sales_quotes` solo los campos del documento. Fase, probabilidad, tipo, cierre previsto, fecha de finalización, motivos y observaciones salen de `crm_offer_followups`, incluidos los campos vacíos. Las ofertas sin ficha nueva quedan en consulta con el seguimiento vacío. Oportunidades y la pestaña Ofertas de Contactos utilizan la misma ficha y el mismo guardado con versión. Las notas de cambio de fase y la auditoría siguen en el historial CRM.
 * **Alcance de la migración:** El listado, los filtros, los KPI, la ficha, la edición, los cortes nuevos, el selector de ofertas del complemento de Outlook y la vinculación de eventos usan el seguimiento de `crm_offer_followups`. El usuario confirmó las pruebas locales de los cortes, el complemento y la vinculación de eventos, y las pruebas del workflow publicado de n8n. La [nota técnica](../../actualizaciones/2026-12-01-seguimiento-ofertas-crm-y-n8n.md) recoge los pendientes antes de retirar el esquema antiguo.
 
@@ -267,7 +267,7 @@ En Oportunidades > Ofertas, cada tarjeta del Kanban muestra el número de oferta
 
 La vista de tabla conserva los filtros y abre la ficha al pulsar una fila. Tiene cabecera fija, desplazamiento vertical y horizontal dentro del área de la tabla y muestra las filas en bloques de 50 al bajar. La consulta inicial sigue recuperando todas las ofertas para calcular los indicadores y el Kanban; los bloques limitan las filas representadas, no las descargadas. Cambiar los filtros reinicia la cantidad visible.
 
-En esta etapa inicial, `source` determinaba de dónde venía el seguimiento. Tras la migración, la lectura usa `crm_offer_followups` y `source` determina si el seguimiento es editable. n8n conserva los seguimientos existentes.
+El seguimiento activo se lee y edita en `crm_offer_followups` según los permisos y la cartera. Si falta el seguimiento, la ficha indica que está pendiente de sincronización. La columna `source` se conserva durante la transición de n8n.
 
 ## Actualización: Exportación XLSX y mejoras en filtros de Ofertas (10 de noviembre de 2026)
 

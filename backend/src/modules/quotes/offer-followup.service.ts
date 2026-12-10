@@ -3,11 +3,20 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ProspectsService } from '../prospects/prospects.service';
 import { UpdateCrmQuoteDto, CreateActivityDto } from './dto/crm-quote.dto';
 
-import { LOCAL_FIELDS } from './offer-source-context';
+import { offerFollowupSelect } from './offer-read-model';
 import { OFFER_CLOSE_REASONS } from './offer-close-reasons';
 import { pilotPhase, OFFER_PROBABILITIES } from './offer-pilot-rules';
 import { hasOpportunitiesAccess } from '../prospects/opportunities-individual-access';
 import { resolveCrmDataScope } from '../../common/crm-data-scope';
+const EDITABLE_FIELDS = [
+  'estado_oferta', 'probabilidad_exito', 'oferta_type', 'cierreprev_date',
+  'confirmacion_date', 'motivo_ganada', 'motivo_perdida', 'observaciones',
+  'contacto_id', 'proxima_accion', 'fecha_proxima_accion',
+] as const;
+const followupWriteSelect = {
+  ...offerFollowupSelect, document_no: true, proxima_accion: true,
+  fecha_proxima_accion: true, created_at: true, updated_at: true,
+} as const;
 const dates = new Set(['cierreprev_date', 'confirmacion_date', 'fecha_proxima_accion']);
 
 @Injectable()
@@ -56,13 +65,12 @@ export class OfferFollowupService {
       }
     }
     return this.prisma.$transaction(async tx => {
-      const current = await tx.crm_offer_followups.findUnique({ where: { document_no: quote.document_no } });
+      const current = await tx.crm_offer_followups.findUnique({ where: { document_no: quote.document_no }, select: followupWriteSelect });
       if (!current) throw new ConflictException('El seguimiento de esta oferta aún no ha llegado desde n8n. Actualiza la vista cuando termine la importación.');
-      if (current.source !== 'APP') throw new ConflictException('Esta oferta sigue gestionada desde BC. n8n debe suministrar su seguimiento APP para editarla desde la app.');
       if (data.followup_version === undefined || current.version !== data.followup_version) throw new ConflictException('Recarga la oferta para obtener su versión antes de guardar.');
       if (data.contacto_id === null || data.contacto_id === '') throw new BadRequestException('El contacto de la oferta es obligatorio.');
       if (data.contacto_id !== undefined && !await tx.contacts.findFirst({ where: { contact_no: data.contacto_id, client_id: quote.customer_no }, select: { id: true } })) throw new BadRequestException('El contacto debe existir en contacts y pertenecer al cliente de la oferta.');
-      const fields = Object.fromEntries(LOCAL_FIELDS.filter(field => data[field] !== undefined).map(field => [field, dates.has(field) ? data[field] ? new Date(data[field]) : null : data[field]]));
+      const fields = Object.fromEntries(EDITABLE_FIELDS.filter(field => data[field] !== undefined).map(field => [field, dates.has(field) ? data[field] ? new Date(data[field]) : null : data[field]]));
       const phase = pilotPhase(data.estado_oferta ?? current.estado_oferta);
       if (data.estado_oferta === null || data.estado_oferta === '') throw new BadRequestException('La fase no puede quedar vacía.');
       const phaseChanged = data.estado_oferta !== undefined && phase !== pilotPhase(current.estado_oferta);
@@ -82,15 +90,15 @@ export class OfferFollowupService {
           fields.confirmacion_date = new Date();
         }
       }
-      const result = await tx.crm_offer_followups.updateMany({ where: { id: current.id, version: current.version, source: 'APP' }, data: { ...fields, version: { increment: 1 }, updated_at: new Date() } });
+      const result = await tx.crm_offer_followups.updateMany({ where: { id: current.id, version: current.version }, data: { ...fields, version: { increment: 1 }, updated_at: new Date() } });
       if (result.count !== 1) throw new ConflictException('La oferta cambió. Recarga su ficha.');
       if (phaseChanged) await tx.crm_offer_activities.create({ data: {
         followup_id: current.id, author_id: userId, tipo: data.transition_activity_type || 'Nota',
         notas: `Cambio de fase [${pilotPhase(current.estado_oferta) || 'Sin fase'} -> ${phase}]. ${data.transition_note!.trim()}`,
         fecha: new Date(), hecho: true,
       } });
-      await tx.crm_offer_activities.create({ data: { followup_id: current.id, author_id: userId, tipo: 'Auditoría', notas: JSON.stringify({ before: Object.fromEntries(LOCAL_FIELDS.map(field => [field, current[field]])), after: fields }), fecha: new Date() } });
-      return tx.crm_offer_followups.findUniqueOrThrow({ where: { id: current.id } });
+      await tx.crm_offer_activities.create({ data: { followup_id: current.id, author_id: userId, tipo: 'Auditoría', notas: JSON.stringify({ before: Object.fromEntries(EDITABLE_FIELDS.map(field => [field, current[field]])), after: fields }), fecha: new Date() } });
+      return tx.crm_offer_followups.findUniqueOrThrow({ where: { id: current.id }, select: followupWriteSelect });
     });
   }
   async activities(userId: string, quoteId: string, data?: CreateActivityDto) {
@@ -100,9 +108,8 @@ export class OfferFollowupService {
       select: { document_no: true, customer_no: true, salesperson_code: true },
     });
     if (!quote) throw new NotFoundException('Oferta fuera de tu cartera.');
-    const row = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: quote.document_no } });
-    if (!row && data) throw new ConflictException('El seguimiento APP de esta oferta aún no está disponible desde n8n.');
-    if (data && row?.source !== 'APP') throw new ConflictException('Esta oferta sigue gestionada desde BC y su seguimiento es de solo lectura.');
+    const row = await this.prisma.crm_offer_followups.findUnique({ where: { document_no: quote.document_no }, select: { id: true } });
+    if (!row && data) throw new ConflictException('El seguimiento de esta oferta aún no está disponible desde n8n.');
     if (data) {
       const scope = access?.canEditAll ? {} : await this.scope(userId);
       if ('salesperson_code' in scope && quote.salesperson_code !== scope.salesperson_code) throw new ForbiddenException('La actividad pertenece a otra cartera.');
@@ -119,7 +126,7 @@ export class OfferFollowupService {
     return [...activities, ...emails.filter(email => !existing.has(email.id)).map(email => ({ id: email.id, tipo: 'Email', notas: `${email.title}\n\n${email.description?.substring(0, 500) || ''}`, fecha: email.created_at || email.due_date || new Date(0), hecho: true }))].sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
   }
   async editActivity(userId: string, id: string, data: any) {
-    const row = await this.prisma.crm_offer_activities.findUnique({ where: { id }, include: { followup: true } });
+    const row = await this.prisma.crm_offer_activities.findUnique({ where: { id }, include: { followup: { select: { document_no: true } } } });
     if (!row) throw new ConflictException('La actividad pertenece al histórico de solo lectura.');
     const access = await this.writeAccess(userId);
     const scope = access.canEditAll ? {} : await this.scope(userId);
@@ -128,7 +135,6 @@ export class OfferFollowupService {
       select: { salesperson_code: true },
     });
     if (!quote || 'salesperson_code' in scope && quote.salesperson_code !== scope.salesperson_code) throw new ForbiddenException('Actividad ajena.');
-    if (row.followup.source !== 'APP') throw new ConflictException('Esta oferta sigue gestionada desde BC.');
     if (row.tipo === 'Auditoría' || row.notas?.startsWith('Cambio de fase [') || row.tipo.toLowerCase() === 'email') throw new ForbiddenException('La auditoría, los cambios de fase y los correos se conservan sin cambios.');
     if (data === null) throw new BadRequestException('Las actividades de seguimiento se conservan. Marca la actividad como realizada o corrige sus notas.');
     return this.prisma.crm_offer_activities.update({ where: { id }, data: { ...(data.tipo !== undefined ? {tipo:data.tipo}:{}), ...(data.notas !== undefined ? {notas:data.notas}:{}), ...(data.fecha ? {fecha:new Date(data.fecha)}:{}), ...(data.hecho !== undefined ? {hecho:data.hecho}:{}) } });
