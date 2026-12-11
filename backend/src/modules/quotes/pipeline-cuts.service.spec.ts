@@ -42,7 +42,6 @@ describe('Captura y permisos de cortes',()=>{
   const [{ data: [offer] }] = db.crm_pipeline_cut_rows.createMany.mock.calls[0];
   expect(offer.payload).toMatchObject({ estado_oferta: 'aceptada', cierreprev_date: null, proxima_accion: 'Llamar', fecha_proxima_accion: due.toISOString() });
   const { select } = db.sales_quotes.findMany.mock.calls[0][0];
-  expect(select).not.toHaveProperty('sales_quotes_crm');
   expect(select).not.toHaveProperty('estado_oferta');
   expect(select).not.toHaveProperty('cierreprev_date');
   expect(db.crm_pipeline_cuts.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ rules_version: 'crm-followups-v2' }) }));

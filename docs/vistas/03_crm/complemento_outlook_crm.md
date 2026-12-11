@@ -92,7 +92,7 @@ Al pulsar **"Registrar en dTS CRM"**:
 4. **Control de Duplicados en Cartera:** La comprobación de duplicados evalúa `exchange_immutable_id` junto con el creador, cliente y contacto, evitando falsos duplicados cruzados entre diferentes comerciales o asociaciones comerciales independientes del mismo correo.
 5. **Historial de la oferta:** Cuando existe un registro en `crm_offer_followups`, el correo también se refleja en `crm_offer_activities`. Registrar el correo conserva la fase y el resto del seguimiento de la oferta.
 
-**Actualización 12/11/2026, pendiente de validación funcional:** la oferta seleccionada se guarda en los metadatos de `crm_activities`. Si existe seguimiento en `crm_offer_followups`, se registra además en `crm_offer_activities`. El complemento ya no escribe en `sales_quote_activities`; el correo sigue vinculado aunque no exista fila de seguimiento. No se modifica la fase de la oferta.
+La oferta seleccionada se guarda en los metadatos de `crm_activities`. Si existe seguimiento en `crm_offer_followups`, se registra además en `crm_offer_activities`. El correo sigue vinculado aunque no exista fila de seguimiento. No se modifica la fase de la oferta.
 
 ## 7. Relación con el componente Windows de apertura (15/10/2026)
 

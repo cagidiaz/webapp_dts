@@ -52,10 +52,14 @@ export async function getBudgetSegments(prisma: PrismaService, filters: BudgetSe
     ), classified AS (
       SELECT e.*,
         COALESCE(m.segment_code, CASE
-          WHEN pc.family_code = 'ETM' AND m.subfamily_code IS NOT NULL
+          WHEN m.family_code IN ('ETM', 'DTSTEMP') AND m.segment_code IS NULL
                AND e.customer_code <> '99999999' AND NULLIF(TRIM(c.business_model), '') IS NOT NULL
             THEN CASE WHEN UPPER(TRIM(c.business_model)) = 'OEM' THEN 'dtstemp-oem' ELSE 'dtstemp-process' END
-          WHEN pc.family_code = 'ETM' AND e.source = 'budget' THEN 'dtstemp-process'
+          WHEN e.source = 'budget' AND (
+            pc.family_code = 'ETM'
+            OR (m.family_code = 'DTSTEMP' AND m.segment_code IS NULL)
+            OR (pc.family_code = 'DTSTEMP' AND pc.subfamily_code IN ('TS1O', 'TS1P'))
+          ) THEN 'dtstemp-process'
         END, 'unclassified') AS segment
       FROM entries e
       LEFT JOIN public.customers c ON c.client_id = e.customer_code

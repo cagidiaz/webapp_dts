@@ -25,7 +25,7 @@ export class CustomerSegmentsService {
       ), classified AS (
         SELECT d.customer_no AS client_id, d.posting_date, d.document_type, l.line_amount,
           CASE WHEN mapping.segment_code IS NOT NULL THEN mapping.segment_code
-            WHEN pc.family_code = 'ETM' AND mapping.subfamily_code IS NOT NULL THEN
+            WHEN mapping.family_code IN ('ETM', 'DTSTEMP') AND mapping.segment_code IS NULL THEN
               CASE WHEN NULLIF(TRIM(c.business_model), '') IS NULL THEN NULL
                 WHEN UPPER(TRIM(c.business_model)) = 'OEM' THEN 'dtstemp-oem' ELSE 'dtstemp-process' END
             ELSE NULL END AS segment_code
@@ -61,7 +61,7 @@ export class CustomerSegmentsService {
       WHERE (${scope.salespersonCode}::text IS NULL OR c.salesperson_code = ${scope.salespersonCode}::text)
         AND d.posting_date >= date_trunc('year', CURRENT_DATE)::date AND d.posting_date < (date_trunc('year', CURRENT_DATE) + interval '1 year')::date
         AND d.document_type IN ('Factura', 'Abono') AND lower(l.type) = 'item'
-        AND mapping.segment_code IS NULL AND (pc.family_code IS DISTINCT FROM 'ETM' OR mapping.subfamily_code IS NULL OR NULLIF(TRIM(c.business_model), '') IS NULL)
+        AND mapping.segment_code IS NULL AND (mapping.family_code NOT IN ('ETM', 'DTSTEMP') OR mapping.subfamily_code IS NULL OR NULLIF(TRIM(c.business_model), '') IS NULL)
       GROUP BY c.client_id, c.name, c.salesperson_code, l.product_no, p.description, pc.family_code, pc.subfamily_code
       ORDER BY c.name, c.client_id, l.product_no
     `));
@@ -102,7 +102,7 @@ export class CustomerSegmentsService {
     `));
     const billed = await this.storage(() => this.prisma.$queryRaw<{ segment_code: string | null; amount: string; line_count: number }[]>(Prisma.sql`
       SELECT CASE WHEN mapping.segment_code IS NOT NULL THEN mapping.segment_code
-        WHEN pc.family_code = 'ETM' AND mapping.subfamily_code IS NOT NULL THEN
+        WHEN mapping.family_code IN ('ETM', 'DTSTEMP') AND mapping.segment_code IS NULL THEN
         CASE WHEN NULLIF(TRIM(c.business_model), '') IS NULL THEN NULL
           WHEN UPPER(TRIM(c.business_model)) = 'OEM' THEN 'dtstemp-oem' ELSE 'dtstemp-process' END
         ELSE NULL END AS segment_code,

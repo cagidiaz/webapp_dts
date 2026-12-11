@@ -19,7 +19,7 @@
 > - `backend/src/modules/quotes/offer-close-reasons.ts`  
 > **Tablas de Base de Datos:**  
 > - *Prospección:* `crm_prospects`, `crm_prospect_activities`, `crm_prospect_events`  
-> - *Ofertas, seguimiento e historial:* `sales_quotes` (documento de BC, solo lectura para la app), `crm_offer_followups` (seguimiento), `crm_offer_activities` (historial) y `crm_activities` (eventos y correos). Las tablas `sales_quotes_crm` y `sales_quote_activities` quedan como histórico pendiente de revisión.
+> - *Ofertas, seguimiento e historial:* `sales_quotes` (documento de BC, solo lectura para la app), `crm_offer_followups` (seguimiento), `crm_offer_activities` (historial) y `crm_activities` (eventos y correos).
 > - *Cortes Históricos:* `crm_pipeline_cuts`, `crm_pipeline_cut_rows`, `crm_pipeline_cut_events`  
 > - *Entidades Relacionadas:* `customers` (BC), `contacts` (BC)  
 > **Última actualización:** Octubre 2026
@@ -297,7 +297,7 @@ En **CRM → Oportunidades (Pestaña Ofertas)** en modo piloto, cada columna del
 
 ### Actualización del historial de ofertas 12 de noviembre de 2026
 
-El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. Ya no se consulta ni escribe `sales_quote_activities` desde estos flujos: la tabla y sus datos restantes se conservan, pero las entradas que solo existan allí no se migran ni aparecen automáticamente en el historial nuevo. La auditoría y las notas de cambio de fase se conservan y protegen.
+El backend consulta las actividades de oferta en `crm_offer_activities` y los correos con oferta guardada en `crm_activities`. El complemento registra la asociación en el correo y, cuando existe seguimiento, también en el historial CRM. La auditoría y las notas de cambio de fase se conservan y protegen.
 
 Comprobación automática inicial: compilación backend y 40 pruebas. El usuario confirmó posteriormente la vinculación de eventos en la app local.
 

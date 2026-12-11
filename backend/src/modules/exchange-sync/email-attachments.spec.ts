@@ -81,8 +81,7 @@ describe('new email persistence', () => {
   const metadata = { version: 1, status: 'complete', files: [{ name: 'Presupuesto.pdf', downloadUrl: 'secret' }] };
   it('modern registration preserves category, quote and sent date; duplicates leave snapshot untouched', async () => {
     const db: any = { crm_offer_followups: { findUnique: jest.fn().mockResolvedValue(null) }, profiles: {}, contacts: { findFirst: jest.fn().mockResolvedValue({ id: 'contact' }), findUnique: jest.fn().mockResolvedValue({ email: 'contact@test.invalid' }) }, sales_quotes: { findFirst: jest.fn().mockResolvedValue({ id: 'quote' }) },
-      crm_activities: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn(async ({ data }) => ({ id: 'new', ...data })) },
-      sales_quotes_crm: { findUnique: jest.fn().mockResolvedValue({ id: 'quote' }) }, sales_quote_activities: { create: jest.fn() } };
+      crm_activities: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn(async ({ data }) => ({ id: 'new', ...data })) } };
     const access: any = { actor: jest.fn().mockResolvedValue({ profile: { id: 'user' }, customerScope: {} }), company: jest.fn() };
     const identities: any = { prepare: jest.fn().mockResolvedValue({ enabled: false, patch: {} }) };
     const service = new OutlookAddinService(db, { get: () => undefined } as any, identities, access);
@@ -90,7 +89,6 @@ describe('new email persistence', () => {
     expect((await service.logEmail(payload, 'user')).quoteLinked).toBe(true);
     const saved = db.crm_activities.create.mock.calls[0][0].data.attendees;
     expect(saved).toMatchObject({ categoryTag: 'NEGOCIACION', quoteDocumentNo: 'OF1', sentDate: '2026-10-16T12:00:00.000Z', emailAttachments: { files: [{ name: 'Presupuesto.pdf' }] } });
-    expect(db.sales_quote_activities.create).not.toHaveBeenCalled();
     db.crm_activities.findFirst.mockResolvedValue({ id: 'old', attendees: { legacy: true } });
     expect((await service.logEmail(payload, 'user')).alreadyExisted).toBe(true);
     expect(db.crm_activities.create).toHaveBeenCalledTimes(1);

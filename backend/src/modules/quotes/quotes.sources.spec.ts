@@ -13,7 +13,6 @@ describe('Seguimiento de ofertas en Ventas y CRM', () => {
       amount: 1000, document_date: new Date('2026-10-01'),
       estado_oferta: 'perdida', probabilidad_exito: 100, valor_oferta_ponderado: 1000,
       cierreprev_date: new Date('2026-12-01'), observaciones: 'Dato de BC',
-      sales_quotes_crm: { estado_oferta: 'ganada', observaciones: 'Dato antiguo' },
       customer: { name: 'Empresa' }, sales_rep: { name: 'Vendedor' },
       offer_followup: {
         id: 'seguimiento', source: 'APP', version: 3, estado_oferta: 'en negociación',
@@ -56,7 +55,6 @@ describe('Seguimiento de ofertas en Ventas y CRM', () => {
 
     for (const [query] of [...db.sales_quotes.findMany.mock.calls, ...db.sales_quotes.findFirst.mock.calls]) {
       expect(query.select.offer_followup).toBeDefined();
-      expect(query.select).not.toHaveProperty('sales_quotes_crm');
       expect(query.select).not.toHaveProperty('estado_oferta');
       expect(query.select).not.toHaveProperty('valor_oferta_ponderado');
     }

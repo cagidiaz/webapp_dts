@@ -1,6 +1,6 @@
 # Seguimiento de ofertas y sincronización con Business Central
 
-Publicado el 1 de diciembre de 2026. Actualizado el 10 de diciembre de 2026.
+Publicado el 1 de diciembre de 2026. Actualizado el 11 de diciembre de 2026.
 
 ## Origen de los datos
 
@@ -16,8 +16,6 @@ Ventas → Ofertas, Oportunidades, la pestaña Ofertas de un contacto, los corte
 
 En «API tablas BC», la rama de ofertas sigue el recorrido `BC Quotes → If6 → Split Out20 → Edit Fields11 → Upsert Quotes`. La consulta de Business Central limita los campos solicitados a datos del documento y al código de contacto. `Upsert Quotes` guarda primero el documento y, en la misma sentencia, crea una fila de seguimiento con los campos comerciales vacíos si la fecha de documento es desde el 01/01/2025, el contacto pertenece al cliente y aún no existe seguimiento. El código de contacto se comprueba contra `contacts.contact_no`. Para un seguimiento existente, n8n actualiza el contacto e incrementa la versión solo si BC envía un código distinto que pertenece al cliente de la oferta. La fase, las fechas, los motivos y las notas se conservan.
 
-La rama anterior que escribía en `sales_quotes_crm` queda fuera del recorrido de ofertas, igual que los nodos anteriores `Upsert Quotes CRM2` y `Upsert Quotes CRM3`. La conexión de pedidos de compra que usa `Upsert Quotes1` es independiente.
-
 | Resultado del nodo | Cómo interpretarlo |
 | --- | --- |
 | `seguiminto_sincronizado` | Etiqueta publicada para un alta de seguimiento o un cambio efectivo de contacto. |
@@ -26,8 +24,10 @@ La rama anterior que escribía en `sales_quotes_crm` queda fuera del recorrido d
 | `datos_documento_incompletos` | Falta número, cliente o código de comercial. Corrige el dato antes de reprocesar la oferta. |
 | `anterior_a_2025` | El documento se sincronizó y queda fuera del alta automática de seguimientos. |
 
-## Validación y retirada del esquema antiguo
+## Retirada del esquema antiguo en producción
 
-El usuario confirmó las pruebas locales de ofertas, cortes, complemento y vinculación de eventos. También confirmó la prueba de solo lectura y las comprobaciones solicitadas en el workflow publicado. El paso 2 se desplegó en producción y se verificó la retirada de `crm_offer_followups.source` en Supabase.
+El 11 de diciembre de 2026 se eliminaron `sales_quote_activities` y `sales_quotes_crm` de `dts_produccion` después de verificar el respaldo de las dos tablas. Los 133 correos antiguos ya estaban vinculados a las mismas ofertas en `crm_activities`. Tras el borrado se confirmaron 2.058 seguimientos y 334 correos en las tablas activas.
 
-El modelo Prisma, los scripts antiguos y sus pruebas aún conservan referencias al esquema anterior. Antes de borrar nada, deben revisarse las vistas, funciones, triggers y claves foráneas reales de Supabase, especialmente la relación de `sales_quote_activities` con `sales_quotes_crm`. Hay que respaldar el histórico pendiente de revisión. `cerrado` y `pedido_confirmado` se mantienen porque Ventas los usa como datos del documento. El histórico de cortes se vació el 10 de diciembre. Los cortes nuevos usan las fases del CRM sin distinguir fuentes y su exportación CSV prescinde de esa columna.
+Se superaron las pruebas en producción de apertura y edición de oportunidades, historial de correos, seguimiento en Ventas → Ofertas y en la ficha del contacto, carga del listado de Cortes y búsqueda de una oferta desde Outlook.
+
+Los cortes usan las fases del CRM y se exportan sin la columna Fuente. Ventas sigue usando `cerrado` y `pedido_confirmado` como datos del documento de Business Central.

@@ -3,7 +3,7 @@ import { OfferFollowupService } from './offer-followup.service';
 
 describe('Seguimiento APP independiente de BC', () => {
   const local={id:'local',document_no:'OF1',source:'APP',version:1,estado_oferta:'en negociación',probabilidad_exito:50,cierreprev_date:null,motivo_ganada:null,motivo_perdida:null,observaciones:'',activities:[]};
-  const imported={id:'bc1',document_no:'OF1',salesperson_code:'REAL_CODE',amount:1000,estado_oferta:'enviada',probabilidad_exito:25,cierreprev_date:new Date('2026-12-01'),observaciones:'Dato BC',sales_quotes_crm:{id:'old',estado_oferta:'ganada'}};
+  const imported={id:'bc1',document_no:'OF1',salesperson_code:'REAL_CODE',amount:1000,estado_oferta:'enviada',probabilidad_exito:25,cierreprev_date:new Date('2026-12-01'),observaciones:'Dato BC'};
   let db:any, service:OfferFollowupService, access:any;
   beforeEach(()=>{
     access={enabled:true,canCreate:true,canEditAll:false};
