@@ -72,17 +72,8 @@ async function main() {
       cerrado,
       catproducto_code,
       document_date,
-      estado_oferta,
       external_doc_no,
-      confirmacion_date,
-      cierreprev_date,
-      motivo_ganada,
-      motivo_perdida,
-      observaciones,
       pedido_confirmado,
-      probabilidad_exito,
-      oferta_type,
-      valor_oferta_ponderado,
       your_reference
     } = record as any;
 
@@ -132,17 +123,8 @@ async function main() {
         cerrado: parseBool(cerrado),
         catproducto_code: catproducto_code ? catproducto_code.trim() : null,
         document_date: parseDate(document_date),
-        estado_oferta: estado_oferta ? estado_oferta.trim().toLowerCase() : null,
         external_doc_no: external_doc_no ? external_doc_no.trim() : null,
-        confirmacion_date: parseDate(confirmacion_date),
-        cierreprev_date: parseDate(cierreprev_date),
-        motivo_ganada: motivo_ganada ? motivo_ganada.trim() : null,
-        motivo_perdida: motivo_perdida ? motivo_perdida.trim() : null,
-        observaciones: observaciones ? observaciones.trim() : null,
         pedido_confirmado: parseBool(pedido_confirmado),
-        probabilidad_exito: probabilidad_exito && probabilidad_exito.trim() ? parseDecimal(probabilidad_exito) : null,
-        oferta_type: oferta_type ? oferta_type.trim() : null,
-        valor_oferta_ponderado: parseDecimal(valor_oferta_ponderado),
         your_reference: your_reference ? your_reference.trim() : null,
         updated_at: new Date()
       },
@@ -155,17 +137,8 @@ async function main() {
         cerrado: parseBool(cerrado),
         catproducto_code: catproducto_code ? catproducto_code.trim() : null,
         document_date: parseDate(document_date),
-        estado_oferta: estado_oferta ? estado_oferta.trim().toLowerCase() : null,
         external_doc_no: external_doc_no ? external_doc_no.trim() : null,
-        confirmacion_date: parseDate(confirmacion_date),
-        cierreprev_date: parseDate(cierreprev_date),
-        motivo_ganada: motivo_ganada ? motivo_ganada.trim() : null,
-        motivo_perdida: motivo_perdida ? motivo_perdida.trim() : null,
-        observaciones: observaciones ? observaciones.trim() : null,
         pedido_confirmado: parseBool(pedido_confirmado),
-        probabilidad_exito: probabilidad_exito && probabilidad_exito.trim() ? parseDecimal(probabilidad_exito) : null,
-        oferta_type: oferta_type ? oferta_type.trim() : null,
-        valor_oferta_ponderado: parseDecimal(valor_oferta_ponderado),
         your_reference: your_reference ? your_reference.trim() : null
       }
     });

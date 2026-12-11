@@ -39,9 +39,9 @@ INSERT INTO customers (client_id, name, salesperson_code) VALUES
  ('C-ACI', 'Empresa piloto', 'ACI'),
  ('C-BOB', 'Empresa demo', 'BOB');
 
-INSERT INTO sales_quotes (document_no, customer_no, amount, salesperson_code, estado_oferta, probabilidad_exito, cierreprev_date, oferta_type) VALUES
- ('OF-ACI', 'C-ACI', 1234.5678, 'ACI', 'negociacion', 55, DATE '2026-12-15', 'proyecto'),
- ('OF-BOB', 'C-BOB', 500, 'BOB', 'ganada', 100, DATE '2026-10-01', 'servicio');
+INSERT INTO sales_quotes (document_no, customer_no, amount, salesperson_code) VALUES
+ ('OF-ACI', 'C-ACI', 1234.5678, 'ACI'),
+ ('OF-BOB', 'C-BOB', 500, 'BOB');
 
 INSERT INTO contacts (id, contact_no, client_id, name, email, phone_no, business_relation, updated_at)
  VALUES ('60000000-0000-4000-8000-000000000001','CONTACT-ACI','C-ACI','Comprador inicial','comprador@example.invalid','600111222','Customer',now());
