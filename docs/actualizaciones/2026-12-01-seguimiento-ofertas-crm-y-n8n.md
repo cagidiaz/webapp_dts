@@ -31,3 +31,15 @@ El 11 de diciembre de 2026 se eliminaron `sales_quote_activities` y `sales_quote
 Se superaron las pruebas en producción de apertura y edición de oportunidades, historial de correos, seguimiento en Ventas → Ofertas y en la ficha del contacto, carga del listado de Cortes y búsqueda de una oferta desde Outlook.
 
 Los cortes usan las fases del CRM y se exportan sin la columna Fuente. Ventas sigue usando `cerrado` y `pedido_confirmado` como datos del documento de Business Central.
+
+### Columnas de seguimiento retiradas de sales_quotes
+
+El 11 de diciembre de 2026 se retiraron de `public.sales_quotes` en `dts_produccion` las columnas `estado_oferta`, `confirmacion_date`, `cierreprev_date`, `motivo_ganada`, `motivo_perdida`, `observaciones`, `probabilidad_exito`, `oferta_type` y `valor_oferta_ponderado`. El seguimiento se guarda en `crm_offer_followups` y la app calcula el valor ponderado a partir del importe de la oferta y la probabilidad del seguimiento.
+
+Antes de la retirada se verificó un respaldo de las nueve columnas para las 2.058 ofertas, identificadas por `document_no`. Se cotejaron todos los valores, incluidos los nulos, y se verificó la suma SHA-256. Después se confirmó que las nueve columnas ya no existían y que seguían disponibles las 2.058 ofertas, los 2.058 seguimientos y los 335 correos.
+
+Pruebas funcionales superadas en producción:
+
+- **Ventas → Ofertas:** consulta de importes, fase, probabilidad y valor ponderado, y filtro por cierre previsto.
+- **Oportunidades:** guardado de un cambio de seguimiento y comprobación al volver a abrir la oferta.
+- **n8n:** ejecución de `Upsert Quotes` sin errores y conservación del seguimiento de la oferta procesada.
