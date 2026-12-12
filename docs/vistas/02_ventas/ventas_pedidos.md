@@ -5,8 +5,8 @@
 > **Componente Frontend:** [`SalesOrdersPage.tsx`](file:///c:/proyectos/webapp_dts/frontend/src/pages/sales/SalesOrdersPage.tsx)  
 > **Servicio Backend:** `backend/src/modules/sales-orders/sales-orders.service.ts` (`getAll`, `getKPIs`, `getAgedPrepayments`)  
 > **Controlador Backend:** `backend/src/modules/sales-orders/sales-orders.controller.ts`  
-> **Tablas de Base de Datos:** `sales_order_lines`, `customers`, `sales_invoices`, `sales_invoice_lines`  
-> **Última actualización:** Octubre 2026
+> **Tablas de Base de Datos:** `sales_orders`, `customers`, `sales_documents`, `sales_document_lines`<br>
+> **Última actualización:** Diciembre 2026
 
 ---
 
@@ -22,6 +22,8 @@ La vista **Pedidos de Venta** permite al departamento de Operaciones, Ventas y F
 ---
 
 ## 2. Estructura de la Vista 🖥️
+
+**Abiertos** es la selección inicial. Muestra las líneas activas de cada pedido. **Histórico** muestra los pedidos cuyas líneas están todas archivadas y permite consultar la fecha de archivo por línea. La búsqueda, la paginación y la exportación respetan el estado seleccionado. Las columnas de cantidades pendientes se muestran en Abiertos.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
@@ -54,6 +56,9 @@ Esta vista implementa de forma rigurosa las directrices financieras corporativas
 | **Prepagos Compensados** | Importe en euros (€) | Suma de anticipos de clientes aplicados a los pedidos vivos. |
 
 ### 3.1 Reglas Críticas de Cálculo
+
+La vista presenta los KPIs operativos en **Abiertos**. La cartera y lo enviado pendiente de facturar usan exclusivamente líneas con `sales_orders.is_active = true`, tanto aquí como en el panel comercial y en los cálculos de presupuestos que incorporan pedidos.
+
 1. **Precio Efectivo (Neto):** No utiliza `unit_price` bruto. Siempre calcula $(\text{line\_amount} / \text{quantity})$ para respetar descuentos acordados.
 2. **Exclusión de Ceros:** Se excluyen de las valoraciones líneas cuya cantidad o precio efectivo sea igual a cero.
 3. **Imputación Cliente a Cliente de Prepagos:** Los prepagos vivos de un cliente **solo** se deducen de los pedidos de ese mismo cliente; nunca compensan pedidos de terceros.

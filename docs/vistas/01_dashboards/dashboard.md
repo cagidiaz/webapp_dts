@@ -70,7 +70,7 @@ return <FinancialDashboard />;
 | :--- | :--- | :--- |
 | **VENTAS YTD VS VENTAS LYTD** | `sales_invoices` del año actual acumuladas hasta la fecha de hoy vs mismo periodo del año anterior. | **Comparativa día a día (`limitToToday: true`):** No compara el mes completo si estamos a mitad de mes; compara estrictamente hasta el mismo día del año anterior para evitar sesgos. |
 | **OBJETIVO FACTURACIÓN ANUAL** | `sales_budget` anual vs total facturado real acumulado. | Muestra el % de consecución y la desviación restante en miles de euros. |
-| **CARTERA DE PEDIDOS** | `sales_order_lines` abiertas (`outstanding_quantity * (line_amount / quantity)`). | **Precio Efectivo:** Nunca usa `unit_price` bruto. Deduce los prepagos vivos (`438%` en facturas) cliente a cliente. Desglosa líneas de cuentas contables. |
+| **CARTERA DE PEDIDOS** | Líneas activas de `sales_orders` (`outstanding_quantity * (line_amount / quantity)`). | **Precio efectivo.** Deduce los prepagos vivos (`438%` en facturas) cliente a cliente y desglosa las líneas de cuentas contables. |
 | **PENDIENTE DE FACTURAR** | `qty_shipped_not_invoiced * (line_amount / quantity)`. | Mercancía entregada pendiente de emisión de factura. Compensa anticipos vivos del cliente. |
 
 ### 3.3 Agenda Comercial Semanal

@@ -704,6 +704,9 @@ model sales_orders {
   document_type            String?   @db.VarChar(50)
   type                     String?   @db.VarChar(50)
   document_number          String    @db.VarChar(50)
+  line_no                  Int?
+  is_active                Boolean   @default(true)
+  archived_at              DateTime? @db.Timestamptz(6)
   item_code                String    @db.VarChar(50)
   description              String?   @db.Text
   unit_of_measure          String?   @db.VarChar(20)
@@ -721,6 +724,7 @@ model sales_orders {
   customer                 customers @relation(fields: [customer_code], references: [client_id], onDelete: Cascade)
   product                  products? @relation(fields: [item_code], references: [item_no], onDelete: Cascade)
 
+  @@unique([document_number, line_no], map: "uq_sales_orders_document_line")
   @@index([customer_code], map: "idx_sales_orders_customer")
   @@index([item_code], map: "idx_sales_orders_item")
   @@index([document_number], map: "idx_sales_orders_doc_no")

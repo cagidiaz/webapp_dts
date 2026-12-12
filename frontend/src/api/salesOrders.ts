@@ -1,11 +1,14 @@
 import apiClient from './apiClient';
 
+export type SalesOrderStatus = 'open' | 'history';
+
 export interface SalesOrderData {
   id: string;
   posting_date: string | null;
   document_type: string | null;
   type: string | null;
   document_number: string;
+  archived_at: string | null;
   item_code: string;
   description: string | null;
   unit_of_measure: string | null;
@@ -75,6 +78,7 @@ export const getAllSalesOrders = async (params: {
   search?: string;
   customerCode?: string;
   type?: string;
+  status?: SalesOrderStatus;
   sortBy?: string;
   sortDir?: string;
 }): Promise<SalesOrdersResponse> => {

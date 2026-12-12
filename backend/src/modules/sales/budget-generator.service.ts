@@ -120,6 +120,7 @@ export class BudgetGeneratorService {
         }),
         this.prisma.sales_orders.findMany({
           where: {
+            is_active: true,
             outstanding_quantity: { gt: 0 },
             OR: [
               { type: 'Item' },

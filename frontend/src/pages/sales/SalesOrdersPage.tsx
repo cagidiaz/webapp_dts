@@ -1,15 +1,14 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
-import { getAllSalesOrders } from '../../api/salesOrders';
+import { getAllSalesOrders, type AgedPrepayment, type SalesOrderData, type SalesOrderStatus } from '../../api/salesOrders';
 import { formatCurrency, formatNumber } from '../../api/formatters';
 import { 
   Search, Package, Euro, TrendingUp, Calendar, DollarSign,
   ArrowUpDown, ChevronUp, ChevronDown, ChevronRight, AlertTriangle, Clock, X, Loader2, type LucideIcon
 } from 'lucide-react';
-import { KPISkeleton, TableSkeleton, InfoPopover, type InfoBreakdownItem, ExportButton } from '../../components/ui';
+import { TableSkeleton, InfoPopover, type InfoBreakdownItem, ExportButton } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
 import { exportToXlsx } from '../../utils/exportToXlsx';
-import type { AgedPrepayment } from '../../api/salesOrders';
 
 
 export const SalesOrdersPage: React.FC = () => {
@@ -19,6 +18,8 @@ export const SalesOrdersPage: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [customerFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
+  const [status, setStatus] = useState<SalesOrderStatus>('open');
+  const isHistory = status === 'history';
   const [sortBy, setSortBy] = useState('document_number');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
@@ -30,11 +31,11 @@ export const SalesOrdersPage: React.FC = () => {
   useEffect(() => {
     setPageInfo({
       title: 'Pedidos de Venta',
-      subtitle: 'Seguimiento de pedidos abiertos y pendientes',
+      subtitle: 'Cartera abierta e histórico de pedidos',
       icon: <Package size={20} />,
       infoProps: {
         title: 'Pedidos de Venta',
-        description: 'Listado de pedidos de venta abiertos con cantidades pendientes de envío y facturación.',
+        description: 'Consulta los pedidos abiertos y el histórico de los que ya han salido de cartera.',
         objective: 'Monitorizar el cumplimiento de pedidos y las necesidades de stock.',
         source: 'Sincronizado con Navision / Business Central.'
       }
@@ -47,14 +48,15 @@ export const SalesOrdersPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isFetching } = useInfiniteQuery({
-    queryKey: ['sales-orders', debouncedSearch, customerFilter, typeFilter, sortBy, sortDir],
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isFetching, isError } = useInfiniteQuery({
+    queryKey: ['sales-orders', status, debouncedSearch, customerFilter, typeFilter, sortBy, sortDir],
     queryFn: ({ pageParam = 0 }) => getAllSalesOrders({ 
       take: pageSize, 
       skip: pageParam as number, 
       search: debouncedSearch,
       customerCode: customerFilter,
       type: typeFilter || undefined,
+      status,
       sortBy,
       sortDir
     }),
@@ -63,7 +65,9 @@ export const SalesOrdersPage: React.FC = () => {
       const nextSkip = allPages.length * pageSize;
       return nextSkip < lastPage.total ? nextSkip : undefined;
     },
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) => (
+      previousQuery?.queryKey[1] === status ? keepPreviousData(previousData) : undefined
+    ),
   });
 
   const handleSort = (key: string) => {
@@ -81,13 +85,15 @@ export const SalesOrdersPage: React.FC = () => {
   };
 
   useEffect(() => {
+    const target = observerTarget.current;
+    if (!target || !hasNextPage || isFetching) return;
     const observer = new IntersectionObserver(
-      entries => { if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) fetchNextPage(); },
+      entries => { if (entries[0].isIntersecting) fetchNextPage(); },
       { threshold: 0.1 }
     );
-    if (observerTarget.current) observer.observe(observerTarget.current);
-    return () => { if (observerTarget.current) observer.unobserve(observerTarget.current); };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetching]);
 
   const handleExport = async () => {
     const result = await getAllSalesOrders({
@@ -96,6 +102,7 @@ export const SalesOrdersPage: React.FC = () => {
       search: debouncedSearch,
       customerCode: customerFilter,
       type: typeFilter || undefined,
+      status,
       sortBy,
       sortDir,
     });
@@ -110,13 +117,17 @@ export const SalesOrdersPage: React.FC = () => {
       { key: 'description', label: 'Descripción' },
       { key: 'unit_of_measure', label: 'UM' },
       { key: 'quantity', label: 'Cantidad', format: (v: any) => Number(Number(v).toFixed(0)) },
-      { key: 'outstanding_quantity', label: 'Pendiente', format: (v: any) => Number(Number(v).toFixed(0)) },
-      { key: 'qty_shipped_not_invoiced', label: 'Env. Fact.', format: (v: any) => Number(Number(v).toFixed(0)) },
+      ...(isHistory ? [
+        { key: 'archived_at', label: 'Fecha de archivo', format: (v: string | null) => v ? new Date(v).toLocaleDateString('es-ES') : '' },
+      ] : [
+        { key: 'outstanding_quantity', label: 'Pendiente', format: (v: any) => Number(Number(v).toFixed(0)) },
+        { key: 'qty_shipped_not_invoiced', label: 'Env. Fact.', format: (v: any) => Number(Number(v).toFixed(0)) },
+      ]),
       { key: 'line_amount', label: 'Importe (€)', format: (v: any) => Number(Number(v).toFixed(2)) },
       { key: 'shipment_date', label: 'F. Envío', format: (v: any) => v ? new Date(v).toLocaleDateString('es-ES') : '' },
     ];
 
-    exportToXlsx(result.data, columns, 'pedidos_venta');
+    exportToXlsx(result.data, columns, isHistory ? 'pedidos_venta_historico' : 'pedidos_venta');
   };
 
   const { groupedOrders, totalOrders, totalAmount, totalAmountBruto, prepagosDescontadosFacturar, prepagosDescontadosCartera, totalAmountAccounts, totalOutstanding, totalEnviadoNoFacturado, totalEnviadoNoFacturadoBruto, totalEnviadoNoFacturadoAccounts, agedPrepayments } = useMemo(() => {
@@ -202,18 +213,28 @@ export const SalesOrdersPage: React.FC = () => {
   };
 
 
-  if (isLoading && !data) return (
-    <div className="space-y-8 pb-10">
-      <div className="h-28 bg-white dark:bg-surface-card-dark rounded-2xl animate-pulse"></div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6"><KPISkeleton /><KPISkeleton /><KPISkeleton /></div>
-      <div className="bg-white dark:bg-surface-card-dark rounded-xl h-125"><TableSkeleton rows={15} columns={6} /></div>
-    </div>
-  );
-
   return (
     <div className="space-y-6">
+      <div role="group" aria-label="Estado de los pedidos" className="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
+        {(['open', 'history'] as const).map(value => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={status === value}
+            onClick={() => {
+              if (value === status) return;
+              setStatus(value);
+              setExpandedOrders(new Set());
+            }}
+            className={`rounded-md px-4 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-dts-secondary ${status === value ? 'bg-white text-dts-primary shadow-sm dark:bg-dts-primary-dark dark:text-white' : 'text-gray-600 hover:text-dts-primary dark:text-gray-300 dark:hover:text-white'}`}
+          >
+            {value === 'open' ? 'Abiertos' : 'Histórico'}
+          </button>
+        ))}
+      </div>
+
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {!isHistory && <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KPICard 
           title="Total Pedidos" 
           value={totalOrders} 
@@ -279,10 +300,10 @@ export const SalesOrdersPage: React.FC = () => {
           }}
         />
 
-      </div>
+      </div>}
 
       {/* Alerta de Prepagos Antiguos (> 60 días sin cerrar) */}
-      {agedPrepayments && agedPrepayments.length > 0 && (
+      {!isHistory && agedPrepayments.length > 0 && (
         <div className="bg-amber-500/10 border border-amber-500/25 rounded-lg px-3.5 py-1.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-amber-900 dark:text-amber-200 shadow-xs">
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle size={15} className="text-amber-600 dark:text-amber-400 shrink-0" />
@@ -308,7 +329,7 @@ export const SalesOrdersPage: React.FC = () => {
       )}
 
 
-      <div className={`bg-white dark:bg-surface-card-dark rounded-xl shadow-card overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col ${agedPrepayments && agedPrepayments.length > 0 ? 'h-[calc(100vh-320px)]' : 'h-[calc(100vh-280px)]'} min-h-87.5`}>
+      <div className={`bg-white dark:bg-surface-card-dark rounded-xl shadow-card overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col ${isHistory ? 'h-[calc(100vh-200px)]' : agedPrepayments.length > 0 ? 'h-[calc(100vh-370px)]' : 'h-[calc(100vh-330px)]'} min-h-87.5`}>
         <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/30 dark:bg-transparent">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="w-full max-w-md relative group">
@@ -352,8 +373,10 @@ export const SalesOrdersPage: React.FC = () => {
                   { label: 'Cliente', key: 'customer_code', className: 'w-auto min-w-[240px] sm:min-w-[320px] lg:min-w-[380px]' },
                   { label: 'Producto / Cuenta', key: 'item_code', className: 'hidden xl:table-cell w-28' },
                   { label: 'Cant.', key: 'quantity', align: 'right', className: 'hidden lg:table-cell text-[10px] w-20' },
-                  { label: 'Pend.', key: 'outstanding_quantity', align: 'right', className: 'text-[10px] w-20' },
-                  { label: 'Env x Fact.', key: 'qty_shipped_not_invoiced', align: 'right', className: 'text-[10px] w-24' },
+                  ...(isHistory ? [] : [
+                    { label: 'Pend.', key: 'outstanding_quantity', align: 'right', className: 'text-[10px] w-20' },
+                    { label: 'Env x Fact.', key: 'qty_shipped_not_invoiced', align: 'right', className: 'text-[10px] w-24' },
+                  ]),
                   { label: 'Importe', key: 'line_amount', align: 'right', className: 'hidden xs:table-cell text-[10px] w-24' }
                 ].map(col => (
                   <th 
@@ -431,21 +454,25 @@ export const SalesOrdersPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-2 sm:px-4 lg:px-6 py-3 text-right font-mono font-bold text-[10px] hidden lg:table-cell whitespace-nowrap">{formatNumber(Number(order.quantity), 0)}</td>
+                      {!isHistory && <>
                       <td className={`px-2 sm:px-4 lg:px-6 py-3 text-right font-mono font-bold text-[10px] whitespace-nowrap ${Number(order.outstanding_quantity) > 0 ? 'text-amber-600' : 'text-gray-400'}`}>
                         {formatNumber(Number(order.outstanding_quantity), 0)}
                       </td>
                       <td className={`px-2 sm:px-4 lg:px-6 py-3 text-right font-mono font-bold text-[10px] whitespace-nowrap ${Number(order.qty_shipped_not_invoiced) > 0 ? 'text-amber-600' : 'text-gray-400'}`}>
                         {formatNumber(Number(order.qty_shipped_not_invoiced), 0)}
                       </td>
+                      </>}
                       <td className="px-2 sm:px-4 lg:px-6 py-3 text-right font-mono font-bold text-[10px] text-dts-primary dark:text-white hidden xs:table-cell whitespace-nowrap">{formatCurrency(Number(order.line_amount), 0)}</td>
                     </tr>
 
                     {/* Detailed Lines (Expanded) */}
-                    {isExpanded && order.lines.map((line: any) => (
+                    {isExpanded && order.lines.map((line: SalesOrderData) => (
                       <tr key={line.id} className="bg-gray-50/50 dark:bg-white/2 border-l-2 border-dts-secondary/30">
                         <td className="hidden sm:table-cell"></td>
                         <td className="hidden md:table-cell"></td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-2" colSpan={1}></td>
+                        <td className="px-2 sm:px-4 lg:px-6 py-2 text-xs text-gray-500 dark:text-gray-400">
+                          {isHistory && line.archived_at && `Archivada el ${new Date(line.archived_at).toLocaleDateString('es-ES')}`}
+                        </td>
                         <td className="px-2 sm:px-4 lg:px-6 py-2 hidden xl:table-cell">
                           <div className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-2">
@@ -460,8 +487,10 @@ export const SalesOrdersPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] hidden lg:table-cell text-gray-500">{formatNumber(Number(line.quantity), 0)}</td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] text-gray-500">{formatNumber(Number(line.outstanding_quantity), 0)}</td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] text-gray-500">{formatNumber(Number(line.qty_shipped_not_invoiced), 0)}</td>
+                        {!isHistory && <>
+                          <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] text-gray-500">{formatNumber(Number(line.outstanding_quantity), 0)}</td>
+                          <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] text-gray-500">{formatNumber(Number(line.qty_shipped_not_invoiced), 0)}</td>
+                        </>}
                         <td className="px-2 sm:px-4 lg:px-6 py-2 text-right font-mono text-[10px] text-gray-500 hidden xs:table-cell">{formatCurrency(Number(line.line_amount), 0)}</td>
                       </tr>
                     ))}
@@ -470,11 +499,15 @@ export const SalesOrdersPage: React.FC = () => {
               })}
               <tr ref={observerTarget}>
                 <td colSpan={100} className="py-8 text-center text-gray-400 text-xs w-full">
-                  {isFetchingNextPage ? (
+                  {isLoading ? <TableSkeleton rows={6} columns={isHistory ? 6 : 8} /> : isError && !data ? (
+                    'No se pudieron cargar los pedidos.'
+                  ) : isFetchingNextPage ? (
                     <div className="flex items-center justify-center gap-2">
                       <div className="w-4 h-4 border-2 border-dts-secondary border-t-transparent rounded-full animate-spin"></div>
                       <span>Cargando más pedidos...</span>
                     </div>
+                  ) : groupedOrders.length === 0 ? (
+                    isHistory ? 'No hay pedidos históricos para esta selección.' : 'No hay pedidos abiertos para esta selección.'
                   ) : hasNextPage ? 'Baja para cargar más' : 'No hay más registros'}
                 </td>
               </tr>
@@ -484,7 +517,7 @@ export const SalesOrdersPage: React.FC = () => {
       </div>
 
       {/* Modal de Detalle de Prepagos Antiguos (> 60 días) */}
-      {showAgedPrepaymentsModal && (
+      {!isHistory && showAgedPrepaymentsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
           <div 
             className="bg-white dark:bg-surface-card-dark rounded-2xl max-w-2xl w-full border border-gray-100 dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200"

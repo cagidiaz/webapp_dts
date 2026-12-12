@@ -1,0 +1,7 @@
+BEGIN;
+
+ALTER TABLE public.sales_orders
+    ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+
+COMMIT;

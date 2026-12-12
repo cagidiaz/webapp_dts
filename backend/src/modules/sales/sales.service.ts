@@ -750,7 +750,7 @@ export class SalesService {
     }
 
     // 6. KPIs adicionales (Pedidos y Pendiente de facturar)
-    const ordersWhere: any = {};
+    const ordersWhere: any = { is_active: true };
     
     // Filtro por Cliente
     if (customerCode && String(customerCode).trim() !== "") {
@@ -1659,7 +1659,7 @@ export class SalesService {
     const devPct = totalBudget > 0 ? (devEuros / totalBudget) * 100 : 0;
 
     // 15. KPIs de pedidos (Cartera + Pendiente de facturar) con deducción cliente a cliente de prepagos
-    const ordersWhere: any = {};
+    const ordersWhere: any = { is_active: true };
     if (salespersonCode) ordersWhere.customer = { salesperson_code: salespersonCode };
     if (hasProductFilter) {
       if (itemNos && itemNos.length > 0) {

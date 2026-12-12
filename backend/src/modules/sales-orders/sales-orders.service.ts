@@ -1,5 +1,8 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+
+export type SalesOrderStatus = 'open' | 'history';
 
 @Injectable()
 export class SalesOrdersService {
@@ -15,13 +18,15 @@ export class SalesOrdersService {
     customerCode?: string;
     itemCode?: string;
     type?: string;
+    status?: SalesOrderStatus;
     sortBy?: string;
     sortDir?: 'asc' | 'desc';
   } = {}) {
-    const { skip, take, search, customerCode, itemCode, type, sortBy = 'document_number', sortDir = 'desc' } = params;
+    const { skip, take, search, customerCode, itemCode, type, status, sortBy = 'document_number', sortDir = 'desc' } = params;
+    const isHistory = status === 'history';
 
-    const where: any = {};
-    const and: any[] = [];
+    const where: Prisma.sales_ordersWhereInput = { is_active: !isHistory };
+    const and: Prisma.sales_ordersWhereInput[] = [];
 
     if (search) {
       and.push({
@@ -51,7 +56,18 @@ export class SalesOrdersService {
     }
 
     try {
-      const [data, total, allRelevantOrders] = await Promise.all([
+      if (isHistory) {
+        // Check the whole order, independently of the search and line filters.
+        const openOrders = await this.prisma.sales_orders.groupBy({
+          by: ['document_number'],
+          where: { is_active: true },
+        });
+        if (openOrders.length) {
+          where.document_number = { notIn: openOrders.map(order => order.document_number) };
+        }
+      }
+
+      const [data, total, ordersForSummary] = await Promise.all([
         this.prisma.sales_orders.findMany({
           where,
           skip: skip ? Number(skip) : undefined,
@@ -71,7 +87,7 @@ export class SalesOrdersService {
         }),
         this.prisma.sales_orders.count({ where }),
         // Obtenemos solo los campos necesarios para el sumatorio global de la selección
-        this.prisma.sales_orders.findMany({
+        isHistory ? undefined : this.prisma.sales_orders.findMany({
           where,
           select: {
             document_number: true,
@@ -84,6 +100,7 @@ export class SalesOrdersService {
           },
         }),
       ]);
+      const allRelevantOrders = ordersForSummary ?? [];
 
       // Calcular sumatorios globales y agrupar por cliente
       let totalCartera = 0;
@@ -102,7 +119,7 @@ export class SalesOrdersService {
 
         const outstanding = Number(order.outstanding_quantity || 0);
         const shippedNotInv = Number(order.qty_shipped_not_invoiced || 0);
-        const isAccount = (order as any).type === 'G/L Account';
+        const isAccount = order.type === 'G/L Account';
 
         const lineCartera = (outstanding * effectivePrice);
         const lineShippedNotInv = (shippedNotInv * effectivePrice);
@@ -151,7 +168,7 @@ export class SalesOrdersService {
       let totalPrepagosDescontadosCartera = 0;
 
       try {
-        const pfvs = await this.prisma.sales_documents.findMany({
+        const pfvs = isHistory ? [] : await this.prisma.sales_documents.findMany({
           where: {
             OR: [
               { document_no: { startsWith: 'PFV' } },

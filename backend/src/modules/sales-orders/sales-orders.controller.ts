@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { SalesOrdersService } from './sales-orders.service';
+import { SalesOrdersService, type SalesOrderStatus } from './sales-orders.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 
 @ApiTags('sales-orders')
@@ -17,16 +17,18 @@ export class SalesOrdersController {
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'customerCode', required: false, type: String })
   @ApiQuery({ name: 'type', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: ['open', 'history'] })
   async getAll(
     @Query('take') take?: number,
     @Query('skip') skip?: number,
     @Query('search') search?: string,
     @Query('customerCode') customerCode?: string,
     @Query('type') type?: string,
+    @Query('status') status?: SalesOrderStatus,
     @Query('sortBy') sortBy?: string,
     @Query('sortDir') sortDir?: 'asc' | 'desc',
   ) {
-    return this.salesOrdersService.getAll({ take, skip, search, customerCode, type, sortBy, sortDir });
+    return this.salesOrdersService.getAll({ take, skip, search, customerCode, type, status, sortBy, sortDir });
   }
 
   @Get(':id')
