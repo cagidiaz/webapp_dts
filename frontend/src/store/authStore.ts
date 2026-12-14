@@ -18,17 +18,21 @@ interface AuthState {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  loadingProfile: boolean;
   setSession: (session: Session | null) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+let profileRequest = 0;
+export const useAuthStore = create<AuthState>((set, get) => ({
+  loadingProfile: false,
   session: null,
   user: null,
   profile: null,
   setSession: async (session) => {
-    // Only fetch if session changed or user present
-    set({ session, user: session?.user ?? null });
+    const request = ++profileRequest;
+    const profile = session && get().user?.id === session.user.id ? get().profile : null;
+    set({ session, user: session?.user ?? null, profile, loadingProfile: !!session && !profile });
     
     if (session?.user) {
       try {
@@ -53,6 +57,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           profileData = byEmail;
         }
 
+        if (request !== profileRequest) return;
         if (profileData) {
           // Successfully found and loaded profile from DB
           set({ 
@@ -82,8 +87,11 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
         
       } catch (err) {
+        if (request !== profileRequest) return;
         console.error('Critical AuthStore Error:', err);
         set({ profile: null });
+      } finally {
+        if (request === profileRequest) set({ loadingProfile: false });
       }
     } else {
       set({ profile: null });
@@ -91,6 +99,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   signOut: async () => {
     await supabase.auth.signOut();
-    set({ session: null, user: null, profile: null });
+    ++profileRequest;
+    set({ session: null, user: null, profile: null, loadingProfile: false });
   },
 }));

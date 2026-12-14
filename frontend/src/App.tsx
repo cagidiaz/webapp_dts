@@ -24,6 +24,7 @@ import { OutlookAddinPage } from './pages/outlook-addin/OutlookAddinPage';
 
 import { supabase } from './api/supabase';
 import { useAuthStore } from './store/authStore';
+import { useMaintenance } from './api/maintenance';
 
 // Initialize React Query client
 const queryClient = new QueryClient();
@@ -46,9 +47,25 @@ const CrmIndexRedirect = () => {
 };
 
 const ProtectedRoute = () => {
-  const { session } = useAuthStore();
+  const { session, profile, loadingProfile, signOut } = useAuthStore();
+  const role = profile?.roles?.name?.toUpperCase();
+  const exempt = role === 'ADMIN' || role === 'DIRECCION';
+  const maintenance = useMaintenance(!!session && !loadingProfile && !exempt);
   if (!session) {
     return <Navigate to="/login" replace />;
+  }
+  if (loadingProfile || (!exempt && maintenance.isPending)) {
+    return <p className="px-6 py-16" role="status">Comprobando el acceso…</p>;
+  }
+  if (!exempt && maintenance.data) {
+    return (
+      <div className="fixed inset-0 bg-[#051128]">
+        <iframe title="PULSE en mantenimiento" className="h-full w-full border-0" src="/mantenimiento/index.html" />
+        <button className="absolute right-[calc(7%+60px)] top-[clamp(22px,5vh,60px)] h-11 text-sm text-white hover:underline max-[800px]:top-[22px]" onClick={() => void signOut()}>
+          Cerrar sesión
+        </button>
+      </div>
+    );
   }
   return <Outlet />;
 };

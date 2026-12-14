@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06132c">
+  <title>PULSE · Mantenimiento</title>
+  <link rel="stylesheet" href="winter.css">
+  <script defer src="winter.js"></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <canvas id="aurora"></canvas>
+    <canvas id="land"></canvas>
+    <canvas id="snow"></canvas>
+  </div>
+  <header>
+    <div class="brand"><img src="pulse.svg" alt="PULSE">DTS INSTRUMENTS</div>
+    <button id="pause" aria-label="Pausar animación" title="Pausar animación">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+    </button>
+  </header>
+  <main>
+    <section>
+      <div class="status"><span></span> En mantenimiento</div>
+      <h1>PULSE sigue<br><em>latiendo.</em></h1>
+      <p>Estamos actualizando la aplicación.<br>Volveremos en breve.</p>
+      <button id="shake">
+        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round">
+          <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.34 17 20.66 7M3.6 10.6l4-1.2-.9-4M17.3 18.6l-.9-4 4-1.2M3.6 13.4l4 1.2-.9 4M17.3 5.4l-.9 4 4 1.2"/>
+        </svg>Agitar la bola
+      </button>
+    </section>
+    <figure>
+      <canvas id="globe" tabindex="0" role="slider" aria-label="Girar el pueblo navideño" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"></canvas>
+      <figcaption><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 7 1 12l5 5M18 7l5 5-5 5M1 12h22"/></svg>Arrastra para girar</figcaption>
+    </figure>
+  </main>
+</body>
+</html>
