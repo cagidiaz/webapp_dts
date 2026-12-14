@@ -225,3 +225,9 @@ En Contactos Prospectos la ficha muestra Información, Timeline y Eventos. El re
 ## Actualización: orden de familias (6 de noviembre de 2026)
 
 En Segmentos y Potencial, los indicadores de familias visibles se ordenan: dTSTemp, dTSFlow, dTSPres, dTSLevel, dTSCal y dTSSens. El orden no altera importes ni filtros.
+
+### Filtros de producto de Segmentos y potencialidad
+
+La facturación y el detalle sin clasificar se pueden filtrar por familia, subfamilia intermedia y una o varias categorías finales. El Excel refleja la selección y muestra la ruta real de las líneas sin clasificar. La potencialidad anual se consulta con los filtros de producto limpios, ya que el importe se registra por cliente y segmento.
+
+La clasificación busca el mapeo de la familia actual y la categoría final. Si la familia ha cambiado, usa el mapeo anterior cuando es el único de esa categoría final. Si hay varios mapeos y ninguno corresponde a la familia actual, las líneas quedan sin clasificar. Los mapeos sin segmento explícito de `ETM` y `DTSTEMP` clasifican según el modelo de negocio del cliente. Con modelo OEM se asignan a OEM y con otro modelo informado se asignan a Process. Sin modelo informado quedan sin clasificar.

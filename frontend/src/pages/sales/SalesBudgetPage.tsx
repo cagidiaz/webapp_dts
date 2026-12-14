@@ -15,11 +15,11 @@ import {
 } from '../../api';
 import { getSalesBudgetPerformanceExport, type SalespersonSummaryRow, type SalesBudgetPerformanceKPIs } from '../../api/salesBudget';
 import { ExportButton } from '../../components/ui';
-import { exportToXlsx, exportMultiSheetToXlsx } from '../../utils/exportToXlsx';
+import { exportMultiSheetToXlsx } from '../../utils/exportToXlsx';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { formatCurrency, formatNumber } from '../../api/formatters';
-import { KPICard, BudgetEvolutionChart, budgetTableControlsClass, budgetTablePanelClass, budgetTableFooterClass } from './components/budgetShared';
+import { KPICard, BudgetEvolutionChart, budgetTableControlsClass, budgetTablePanelClass, budgetTableFooterClass, categoryFiltersSheet } from './components/budgetShared';
 import { BudgetSegmentsPanel } from './components/BudgetSegmentsPanel';
 import { BudgetFiltersSidebar } from './components/BudgetFiltersSidebar';
 import { SalespersonPerformanceTable } from './components/SalespersonPerformanceTable';
@@ -45,6 +45,7 @@ export const SalesBudgetPage: React.FC = () => {
   const [segmentCodes, setSegmentCodes] = useState<string[]>([]);
   const [selectedMonths, setSelectedMonths] = useState<number[]>(initialMonths);
   const [familyFilter, setFamilyFilter] = useState<string>('');
+  const [intermediateFilter, setIntermediateFilter] = useState('');
   const [subfamilyFilter, setSubfamilyFilter] = useState<string[]>([]);
   const [salespersonFilter, setSalespersonFilter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -78,14 +79,15 @@ export const SalesBudgetPage: React.FC = () => {
 
   // Queries
   const { 
-    data: infiniteData, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading: isLoadingPerf, isFetching: isFetchingPerf 
+    data: infiniteData, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading: isLoadingPerf, isFetching: isFetchingPerf, isPlaceholderData
   } = useInfiniteQuery({
-    queryKey: ['salesBudgetPerf', year, selectedMonths, salespersonFilter, debouncedSearch, familyFilter, subfamilyFilter, sortBy, sortDir],
+    queryKey: ['salesBudgetPerf', year, selectedMonths, salespersonFilter, debouncedSearch, familyFilter, intermediateFilter, subfamilyFilter, sortBy, sortDir],
     queryFn: ({ pageParam = 0 }) => getSalesBudgetPerformance({ 
       year, months: selectedMonths,
       salespersonCode: isSalesperson ? profile?.code : (salespersonFilter || undefined),
       search: debouncedSearch || undefined,
       familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       sortBy, sortDir, take: pageSize, skip: pageParam as number
     }),
@@ -98,9 +100,10 @@ export const SalesBudgetPage: React.FC = () => {
   });
 
   const { data: evolutionData } = useQuery({
-    queryKey: ['salesEvol', year, familyFilter, subfamilyFilter, salespersonFilter, debouncedSearch],
+    queryKey: ['salesEvol', year, familyFilter, intermediateFilter, subfamilyFilter, salespersonFilter, debouncedSearch],
     queryFn: () => getSalesBudgetEvolution({
       year, familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       salespersonCode: isSalesperson ? profile?.code : (salespersonFilter || undefined),
       search: debouncedSearch || undefined
@@ -109,7 +112,7 @@ export const SalesBudgetPage: React.FC = () => {
 
 
 
-  const { data: categories = [] } = useQuery({ queryKey: ['prodCats'], queryFn: getProductFamilies });
+  const { data: categories = [] } = useQuery({ queryKey: ['productFamilies'], queryFn: getProductFamilies });
   const { data: salespersons = [] } = useQuery({ queryKey: ['salesReps'], queryFn: getSalesReps, enabled: !isSalesperson });
 
   // Intersection Observer for Infinite Scroll
@@ -156,7 +159,7 @@ export const SalesBudgetPage: React.FC = () => {
   };
 
   const clearFilters = () => {
-    setSelectedMonths([]); setFamilyFilter(''); setSubfamilyFilter([]); setSalespersonFilter('');
+    setSelectedMonths([]); setFamilyFilter(''); setIntermediateFilter(''); setSubfamilyFilter([]); setSalespersonFilter('');
     setSearchTerm(''); setYear(new Date().getFullYear());
   };
 
@@ -215,7 +218,10 @@ export const SalesBudgetPage: React.FC = () => {
         previsionCierre: salespersonSummary.reduce((acc, r) => acc + (r.previsionCierre || 0), 0),
       };
 
-      exportToXlsx(salespersonSummary, spColumns, `rendimiento_comerciales_${year}`, spTotalsRow);
+      exportMultiSheetToXlsx([
+        { sheetName: 'Rendimiento comerciales', rows: salespersonSummary, columns: spColumns, totalsRow: spTotalsRow },
+        categoryFiltersSheet(familyFilter, intermediateFilter, subfamilyFilter),
+      ], `rendimiento_comerciales_${year}`);
       return;
     }
 
@@ -225,6 +231,7 @@ export const SalesBudgetPage: React.FC = () => {
       salespersonCode: isSalesperson ? profile?.code : (salespersonFilter || undefined),
       search: debouncedSearch || undefined,
       familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       sortBy,
       sortDir,
@@ -326,6 +333,7 @@ export const SalesBudgetPage: React.FC = () => {
           columns: newClientsColumns,
           totalsRow: sheet2Totals,
         },
+        categoryFiltersSheet(familyFilter, intermediateFilter, subfamilyFilter),
       ],
       `ventas_presupuesto_${year}`
     );
@@ -442,6 +450,8 @@ export const SalesBudgetPage: React.FC = () => {
           categories={categories}
           familyFilter={familyFilter}
           onFamilyChange={setFamilyFilter}
+          intermediateFilter={intermediateFilter}
+          onIntermediateChange={setIntermediateFilter}
           subfamilyFilter={subfamilyFilter}
           onSubfamilyChange={setSubfamilyFilter}
           showSalesperson={!isSalesperson}
@@ -450,7 +460,7 @@ export const SalesBudgetPage: React.FC = () => {
           salespersonOptions={salespersonOptions}
           isSalesperson={isSalesperson}
           onClearFilters={() => { clearFilters(); setSegmentCodes([]); }}
-          hasActiveFilters={Boolean(selectedMonths.length > 0 || familyFilter || subfamilyFilter.length > 0 || salespersonFilter || searchTerm)}
+          hasActiveFilters={Boolean(selectedMonths.length > 0 || familyFilter || intermediateFilter || subfamilyFilter.length > 0 || salespersonFilter || searchTerm)}
         />
 
         <div
@@ -474,7 +484,7 @@ export const SalesBudgetPage: React.FC = () => {
               </button>
             </div>
             <div className="justify-self-end whitespace-nowrap">
-              {showSegments ? <div ref={setSegmentExportTarget} /> : <ExportButton onExport={handleExport} />}
+              {showSegments ? <div ref={setSegmentExportTarget} /> : <ExportButton onExport={handleExport} disabled={isLoadingPerf || isPlaceholderData || searchTerm !== debouncedSearch} />}
             </div>
           </div>
 
@@ -500,7 +510,7 @@ export const SalesBudgetPage: React.FC = () => {
           {showSegments ? (
           <BudgetSegmentsPanel view="sales" year={year} months={selectedMonths}
             salespersonCode={isSalesperson ? profile?.code : (salespersonFilter || undefined)}
-            familyCode={familyFilter} subfamilyCodes={subfamilyFilter}
+            familyCode={familyFilter} intermediateSubfamilyCode={intermediateFilter} subfamilyCodes={subfamilyFilter}
             search={debouncedSearch.trim()} inputSearch={searchTerm} onSearchChange={setSearchTerm}
             segmentCodes={segmentCodes} onSegmentChange={setSegmentCodes} exportTarget={segmentExportTarget} />
           ) : <>

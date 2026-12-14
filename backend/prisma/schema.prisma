@@ -632,6 +632,10 @@ model products {
 model product_categories {
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   family_code    String     @db.VarChar(50)
+  intermediate_subfamily_code String? @db.VarChar(50)
+  intermediate_subfamily_name String? @db.VarChar(255)
+  nested_subfamily_code String? @db.VarChar(50)
+  nested_subfamily_name String? @db.VarChar(255)
   subfamily_code String     @unique @db.VarChar(50)
   family_name    String?    @db.VarChar(255)
   subfamily_name String?    @db.VarChar(255)

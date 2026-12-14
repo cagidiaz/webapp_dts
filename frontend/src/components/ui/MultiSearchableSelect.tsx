@@ -11,6 +11,7 @@ interface MultiSearchableSelectProps {
   value: string[];
   onChange: (value: string[]) => void;
   placeholder?: string;
+  searchPlaceholder?: string;
   isFetching?: boolean;
   showIcon?: boolean;
   className?: string;
@@ -21,6 +22,7 @@ export const MultiSearchableSelect: React.FC<MultiSearchableSelectProps> = ({
   value = [],
   onChange,
   placeholder = 'Todas...',
+  searchPlaceholder = 'Buscar opción…',
   isFetching = false,
   showIcon = true,
   className = '',
@@ -157,7 +159,7 @@ export const MultiSearchableSelect: React.FC<MultiSearchableSelectProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar subfamilia..."
+                placeholder={searchPlaceholder}
                 className="w-full pl-8 pr-7 py-1 text-xs bg-white dark:bg-surface-card-dark border border-gray-200 dark:border-gray-700 rounded-md text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-dts-secondary focus:border-dts-secondary"
               />
               {searchQuery && (

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
-import { budgetTableControlsClass } from './budgetShared';
-import { useQuery } from '@tanstack/react-query';
+import { budgetTableControlsClass, categoryFiltersSheet } from './budgetShared';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import apiClient from '../../../api/apiClient';
 import { formatCurrency, formatNumber } from '../../../api/formatters';
 import { ExportButton } from '../../../components/ui';
@@ -27,6 +27,7 @@ interface Props {
   salespersonCode?: string;
   pmCode?: string;
   familyCode: string;
+  intermediateSubfamilyCode: string;
   subfamilyCodes: string[];
   productCode?: string;
   search: string;
@@ -40,15 +41,16 @@ interface Props {
 const ratio = (sales: number, budget: number) => budget > 0 ? sales / budget : null;
 
 export function BudgetSegmentsPanel(props: Props) {
-  const { view, year, months, salespersonCode, pmCode, familyCode, subfamilyCodes,
+  const { view, year, months, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCodes,
     productCode, search, segmentCodes, onSegmentChange, onSearchChange, inputSearch } = props;
   const params = {
-    view, year, months: months.join(','), salespersonCode, pmCode, familyCode,
+    view, year, months: months.join(','), salespersonCode, pmCode, familyCode, intermediateSubfamilyCode,
     subfamilyCode: subfamilyCodes.join(','), productCode, search, segmentCode: segmentCodes.join(','),
   };
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: ['budget-segments', params],
     queryFn: async ({ signal }) => (await apiClient.get<SegmentResponse>('/sales/budget-segments', { params, signal })).data,
+    placeholderData: keepPreviousData,
   });
 
   const segmentEntries = new Map<string, { sales: number; previous: number; budget: number }>();
@@ -91,7 +93,7 @@ export function BudgetSegmentsPanel(props: Props) {
       rows: rows.map(decorate),
       columns,
       totalsRow: decorate(totals),
-    }], `${view === 'product' ? 'presupuesto_pm' : 'ventas_presupuesto'}_segmentos_${year}`);
+    }, categoryFiltersSheet(familyCode, intermediateSubfamilyCode, subfamilyCodes)], `${view === 'product' ? 'presupuesto_pm' : 'ventas_presupuesto'}_segmentos_${year}`);
   };
 
   const cells = (row: typeof totals, isTotal = false) => {
@@ -107,7 +109,7 @@ export function BudgetSegmentsPanel(props: Props) {
     </>;
   };
 
-  const exportButton = <ExportButton onExport={exportSegments} disabled={!data || search !== inputSearch.trim()} />;
+  const exportButton = <ExportButton onExport={exportSegments} disabled={!data || isPlaceholderData || search !== inputSearch.trim()} />;
 
   return (
     <section aria-label="Presupuesto por segmentos" className="flex min-h-0 min-w-0 flex-1 flex-col">

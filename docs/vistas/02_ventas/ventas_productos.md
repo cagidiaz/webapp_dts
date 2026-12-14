@@ -16,7 +16,7 @@ La vista **Catálogo de Productos** es el maestro de referencias de dTS Instrume
 
 * **Control del Inventario Físico:** Conocer las existencias disponibles en almacén (`inventory_qty`), su coste de adquisición y la valoración total de inventario.
 * **Análisis de Rentabilidad y Precios:** Consultar precios de venta recomendados (PVP), costes estándar y el margen comercial porcentual teórico por referencia.
-* **Segmentación por Fabricante y Familia:** Filtrar referencias por subfamilias tecnológicas y proveedores principales (marcas representadas internacionalmente).
+* **Segmentación por Fabricante y Familia:** Filtrar referencias por familia, subfamilia intermedia, categoría final y proveedores principales (marcas representadas internacionalmente).
 * **Gestión de Ciclo de Vida del Producto:** Identificar artículos descatalogados o bloqueados comercialmente para evitar ofertas erróneas.
 * **Evolución Histórica de Stock:** Gráfica interactiva de valoración temporal del inventario.
 
@@ -33,7 +33,7 @@ La vista **Catálogo de Productos** es el maestro de referencias de dTS Instrume
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │  Barra de Filtros y Búsqueda:                                                    │
 │  - Input con debounce (busca por código y descripción)                           │
-│  - Selector de Subfamilia + Selector de Proveedor                                │
+│  - Familia → Subfamilia intermedia → Categoría final + Proveedor                                │
 │  - Filtros rápidos: [ Solo con Stock ] [ Ocultar Bloqueados ]                    │
 │  - Botón de Exportación Excel (.xlsx)                                            │
 ├──────────────────────────────────────────────────────────────────────────────────┤
@@ -59,7 +59,7 @@ La vista **Catálogo de Productos** es el maestro de referencias de dTS Instrume
 
 * **Código de Artículo (`item_no`)**: Identificador único en Business Central.
 * **Descripción**: Nombre técnico comercial del producto.
-* **Subfamilia**: Clasificación de categoría tecnológica (con popover explicativo).
+* **Categoría de producto**: Ruta de familia, subfamilia intermedia y categoría final. El Excel aplica los mismos filtros y exporta códigos y nombres de los tres niveles.
 * **Stock (`inventory_qty`)**: Cantidad física disponible. Resaltado en verde si hay existencias, gris si es cero, o rojo si hay rotura/negativo.
 * **P.V.P. (`unit_price`)**: Precio de venta al público en euros.
 * **Coste Unitario (`unit_cost`)**: Coste estándar de aprovisionamiento.

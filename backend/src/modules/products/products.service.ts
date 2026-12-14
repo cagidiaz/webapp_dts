@@ -14,6 +14,9 @@ export class ProductsService {
     take?: number; 
     search?: string;
     family?: string;
+    familyCode?: string;
+    intermediateSubfamilyCode?: string;
+    subfamilyCode?: string;
     vendor?: string;
     withStock?: boolean;
     isBlocked?: boolean;
@@ -24,7 +27,10 @@ export class ProductsService {
       skip, 
       take, 
       search, 
-      family, 
+      family,
+      familyCode,
+      intermediateSubfamilyCode,
+      subfamilyCode,
       vendor, 
       withStock, 
       isBlocked, 
@@ -45,12 +51,24 @@ export class ProductsService {
           { subfamily_code: { contains: search, mode: 'insensitive' as any } },
           { category: { subfamily_name: { contains: search, mode: 'insensitive' as any } } },
           { category: { family_name: { contains: search, mode: 'insensitive' as any } } },
+          { category: { family_code: { contains: search, mode: 'insensitive' } } },
+          { category: { intermediate_subfamily_name: { contains: search, mode: 'insensitive' } } },
+          { category: { intermediate_subfamily_code: { contains: search, mode: 'insensitive' } } },
         ],
       });
     }
 
     if (family) {
       and.push({ subfamily_code: family });
+    }
+
+    const finalCategories = subfamilyCode?.split(',').map(code => code.trim()).filter(Boolean);
+    if (finalCategories?.length) and.push({ subfamily_code: { in: finalCategories } });
+    if (familyCode || intermediateSubfamilyCode) {
+      and.push({ category: {
+        family_code: familyCode || undefined,
+        intermediate_subfamily_code: intermediateSubfamilyCode || undefined,
+      } });
     }
 
     if (vendor) {

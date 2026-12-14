@@ -482,6 +482,10 @@ CREATE TABLE "products" (
 CREATE TABLE "product_categories" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "family_code" VARCHAR(50) NOT NULL,
+    "intermediate_subfamily_code" VARCHAR(50),
+    "intermediate_subfamily_name" VARCHAR(255),
+    "nested_subfamily_code" VARCHAR(50),
+    "nested_subfamily_name" VARCHAR(255),
     "subfamily_code" VARCHAR(50) NOT NULL,
     "family_name" VARCHAR(255),
     "subfamily_name" VARCHAR(255),

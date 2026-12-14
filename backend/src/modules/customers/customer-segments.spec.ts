@@ -77,10 +77,42 @@ describe('Segmentos y potencialidad de clientes', () => {
     expect(query.sql).toContain("d.document_type IN ('Factura', 'Abono')");
   });
 
+  it('aplica los tres niveles a facturación y líneas sin clasificar sin atribuirles la potencialidad anual', async () => {
+    db.$queryRaw.mockResolvedValue([]);
+    await service.overview('user', {
+      familyCode: 'DTSFLOW',
+      intermediateSubfamilyCode: 'FLOW-BAS',
+      finalCategories: ['PF1', 'PF2'],
+    });
+
+    for (const [query] of db.$queryRaw.mock.calls) {
+      expect(query.values).toEqual(expect.arrayContaining(['ACI', 'DTSFLOW', 'FLOW-BAS', 'PF1', 'PF2']));
+      expect(query.sql).toContain('pc.intermediate_subfamily_code =');
+      expect(query.sql).toContain('pc.subfamily_code IN');
+      expect(query.sql).toContain('candidate.matches = 1');
+    }
+    expect(db.$queryRaw.mock.calls[0][0].sql).toContain('WHERE FALSE');
+  });
+
   it('rechaza el resumen si se retira el permiso de CRM Clientes', async () => {
     db.role_modules.findMany.mockResolvedValue([{ module: { route_path: '/crm' }, can_view: true }]);
     await expect(service.overview('user')).rejects.toThrow('No tienes permiso');
     expect(db.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('aplica la clasificación por cliente a ETM y DTSTEMP en el resumen y la ficha', async () => {
+    db.$queryRaw.mockResolvedValue([]);
+    await service.overview('user');
+    await service.list('user', 'client');
+
+    const [overview, unclassified, , customerBilling] = db.$queryRaw.mock.calls.map(([query]) => query.sql);
+    for (const sql of [overview, unclassified, customerBilling]) {
+      expect(sql).toContain("mapping.family_code IN ('ETM', 'DTSTEMP') AND mapping.segment_code IS NULL");
+    }
+    for (const sql of [overview, customerBilling]) {
+      expect(sql).toContain("= 'OEM' THEN 'dtstemp-oem' ELSE 'dtstemp-process'");
+    }
+    expect(unclassified).toContain('IS NOT TRUE OR NULLIF(TRIM(c.business_model)');
   });
 
   it('respeta la retirada del permiso de vista incluso para admin', async () => {

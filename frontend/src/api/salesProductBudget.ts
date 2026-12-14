@@ -8,6 +8,7 @@ export interface ProductBudgetFilters {
   salespersonCode?: string;
   pmCode?: string;
   familyCode?: string;
+  intermediateSubfamilyCode?: string;
   subfamilyCode?: string | string[];
   productCode?: string;
   search?: string;
@@ -35,6 +36,9 @@ export interface ProductBudgetKPIs {
 export interface ProductBudgetProductRow {
   itemNo: string;
   productName: string;
+  familyCode: string | null;
+  intermediateSubfamilyCode: string | null;
+  finalCategoryCode: string | null;
   facturacion: number;
   objetivo: number;
   desviacion: number;
@@ -77,7 +81,7 @@ export const getProductBudgetPerformance = async (
   filters: ProductBudgetFilters
 ): Promise<ProductBudgetResponse> => {
   const {
-    year, months, salespersonCode, pmCode, familyCode, subfamilyCode,
+    year, months, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode,
     productCode, search, take, skip, sortBy, sortDir
   } = filters;
 
@@ -87,6 +91,7 @@ export const getProductBudgetPerformance = async (
   if (salespersonCode) params.append('salespersonCode', salespersonCode);
   if (pmCode) params.append('pmCode', pmCode);
   if (familyCode) params.append('familyCode', familyCode);
+  if (intermediateSubfamilyCode) params.append('intermediateSubfamilyCode', intermediateSubfamilyCode);
   if (subfamilyCode) {
     const subVal = Array.isArray(subfamilyCode) ? subfamilyCode.join(',') : subfamilyCode;
     if (subVal) params.append('subfamilyCode', subVal);
@@ -105,13 +110,14 @@ export const getProductBudgetPerformance = async (
 export const getProductBudgetEvolution = async (
   filters: Omit<ProductBudgetFilters, 'months' | 'take' | 'skip' | 'sortBy' | 'sortDir'>
 ): Promise<ProductBudgetEvolutionRow[]> => {
-  const { year, salespersonCode, pmCode, familyCode, subfamilyCode, productCode, search } = filters;
+  const { year, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode, productCode, search } = filters;
 
   const params = new URLSearchParams();
   params.append('year', String(year));
   if (salespersonCode) params.append('salespersonCode', salespersonCode);
   if (pmCode) params.append('pmCode', pmCode);
   if (familyCode) params.append('familyCode', familyCode);
+  if (intermediateSubfamilyCode) params.append('intermediateSubfamilyCode', intermediateSubfamilyCode);
   if (subfamilyCode) {
     const subVal = Array.isArray(subfamilyCode) ? subfamilyCode.join(',') : subfamilyCode;
     if (subVal) params.append('subfamilyCode', subVal);

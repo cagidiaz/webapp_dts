@@ -3,6 +3,8 @@ import apiClient from './apiClient';
 export interface ProductCategory {
   id: string;
   family_code: string | null;
+  intermediate_subfamily_code: string | null;
+  intermediate_subfamily_name: string | null;
   subfamily_code: string | null;
   family_name: string | null;
   subfamily_name: string | null;
@@ -54,6 +56,9 @@ export const getAllProducts = async (params: {
   skip?: number; 
   search?: string;
   family?: string;
+  familyCode?: string;
+  intermediateSubfamilyCode?: string;
+  subfamilyCode?: string;
   vendor?: string;
   withStock?: boolean;
   isBlocked?: boolean;

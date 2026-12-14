@@ -161,6 +161,8 @@ export class BudgetGeneratorService {
         this.prisma.product_categories.findMany({
           select: {
             family_code: true,
+            intermediate_subfamily_code: true,
+            intermediate_subfamily_name: true,
             family_name: true,
             subfamily_code: true,
             subfamily_name: true,
@@ -191,12 +193,14 @@ export class BudgetGeneratorService {
         });
       }
 
-      const categoryMap = new Map<string, { familyCode: string; familyName: string; subfamilyName: string; pmCode: string }>();
+      const categoryMap = new Map<string, { familyCode: string; familyName: string; intermediateCode: string; intermediateName: string; subfamilyName: string; pmCode: string }>();
       for (const cat of allCategories) {
         const sub = (cat.subfamily_code || '').trim();
         if (sub && !categoryMap.has(sub)) {
           categoryMap.set(sub, {
             familyCode: cat.family_code || '',
+            intermediateCode: cat.intermediate_subfamily_code || '',
+            intermediateName: cat.intermediate_subfamily_name || '',
             familyName: cat.family_name || '',
             subfamilyName: cat.subfamily_name || '',
             pmCode: cat.pm_code || '',
@@ -213,6 +217,8 @@ export class BudgetGeneratorService {
         pmCode: string;
         familyCode: string;
         familyName: string;
+        intermediateCode: string;
+        intermediateName: string;
         subfamilyCode: string;
         subfamilyName: string;
         productNo: string;
@@ -427,6 +433,8 @@ export class BudgetGeneratorService {
           community: custInfo?.community || '',
           pmCode: catInfo?.pmCode || '',
           familyCode: catInfo?.familyCode || '',
+          intermediateCode: catInfo?.intermediateCode || '',
+          intermediateName: catInfo?.intermediateName || '',
           familyName: catInfo?.familyName || '',
           subfamilyCode: subCode,
           subfamilyName: catInfo?.subfamilyName || '',
@@ -562,6 +570,8 @@ export class BudgetGeneratorService {
       { header: '€ Cartera', key: 'eurosCartera', width: 16 }, // U (21)
       { header: `€ Previsión ${currentYear}`, key: 'eurosPrevision', width: 18 }, // V (22) (FÓRMULA / BLOQUEADA)
       { header: `€ Objetivo ${nextYear}`, key: 'eurosObjetivo', width: 18 }, // W (23) (FÓRMULA / BLOQUEADA)
+      { header: 'Código subfamilia intermedia', key: 'intermediateCode', width: 23 },
+      { header: 'Subfamilia intermedia', key: 'intermediateName', width: 30 },
     ];
 
     // Estilo de Cabecera (Fila 1)
@@ -631,6 +641,8 @@ export class BudgetGeneratorService {
         pmCode: r.pmCode,
         familyCode: r.familyCode,
         familyName: r.familyName,
+        intermediateCode: r.intermediateCode,
+        intermediateName: r.intermediateName,
         subfamilyCode: r.subfamilyCode,
         subfamilyName: r.subfamilyName,
         productNo: r.productNo,
@@ -744,11 +756,11 @@ export class BudgetGeneratorService {
       });
     });
 
-    // Auto-filtro activo en toda la tabla (de A1 a W[lastRow])
+    // Auto-filtro activo en toda la tabla
     const lastRowIndex = Math.max(rows.length + 1, 2);
     worksheet.autoFilter = {
       from: 'A1',
-      to: `W${lastRowIndex}`,
+      to: { row: lastRowIndex, column: worksheet.columns.length },
     };
 
     // Si se solicita protección expresamente, proteger la hoja.

@@ -37,8 +37,9 @@ La pantalla se distribuye en:
 | **Product Manager (PM)** | Botonera de códigos PM | Selector de código de Product Manager (ej. `ACI`, `JMO`, `JKU`, `JPG`). <br>• **Detección Automática:** Si el usuario que inicia sesión está identificado en el sistema como Product Manager, la vista fija automáticamente su código PM y oculta/bloquea el selector. <br>• Para Dirección o Administradores, permite alternar libremente entre cualquier PM o ver el catálogo global. | Control de acceso específico para que cada Product Manager se enfoque en su cartera de productos. |
 | **Meses** | Botonera interactiva (1 al 12) | Permite seleccionar meses específicos o acumulados (por defecto YTD hasta el mes en curso). | Evaluar estacionalidades y cumplimiento en periodos cerrados. |
 | **Vendedor** | Selector con búsqueda (`SearchableSelect`) | Filtra qué comercial ha generado las ventas de los productos del PM seleccionado. Dispone de botón "Limpiar" en cabecera. | Permite al PM analizar qué comerciales están vendiendo mejor sus productos o en qué zonas se requiere apoyo técnico. |
-| **Familia** | Selector con búsqueda (`SearchableSelect`) | Filtra por familia de producto de Business Central con botón dedicado de "Limpiar". | Segmentar por tipología técnica o gamas de producto. |
-| **Subfamilias** | Selector múltiple con búsqueda (`MultiSearchableSelect`) | Permite filtrar por una o múltiples subfamilias simultáneamente. Incluye buscador rápido, acciones de marcar/desmarcar todas, contador visual y botón de "Limpiar (N)". | Comparar o agregar múltiples subcategorías de producto en una sola consulta. |
+| **Familia** | Selector con búsqueda | Selecciona la raíz de Business Central, por ejemplo `DTSFLOW`. | Selecciona todas las categorías de la familia. |
+| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama, por ejemplo `FLOW-BAS`. Las opciones siguen la familia. | Limita el análisis a esa rama. |
+| **Categoría final** | Selector múltiple con búsqueda | Selecciona una o varias categorías de artículo, por ejemplo `PF1`. Las opciones siguen la familia y la rama. | Acota ventas, presupuesto, evolución y exportación. |
 | **Código Producto (SKU)** | Input con botón de borrado rápido | Permite buscar o filtrar por un código de artículo específico o referencia de fabricante. Incluye botón directo `X` dentro del campo y botón "Limpiar" en su etiqueta. | Analizar un equipo o consumible concreto en todos los clientes que lo han adquirido. |
 | **Buscador de Cliente** | Input con debounce (400ms) | Búsqueda rápida por nombre o código de cliente sin perder el foco de escritura (`keepPreviousData`). | Localizar un cliente concreto dentro del catálogo del PM. |
 | **Limpiar Filtros** | Botones contextuales y globales | Botón global `X` en cabecera + botones "Limpiar" individuales en cada filtro activo + píldoras de alto contraste en los selectores. | Retornar rápidamente a la visión global o retirar filtros selectivamente con máxima visibilidad. |
@@ -137,6 +138,8 @@ La tabla presenta ventas netas de producto, presupuesto, desviación, cumplimien
 
 Consulta [las reglas de clasificación y cálculo](../../Calculos_Tecnicos.md#72-ventas-y-presupuesto-por-segmento).
 
+El cálculo por segmento admite los mapeos de temperatura de `ETM` y `DTSTEMP` y clasifica `TS1O` en OEM y `TS1P` en Process tanto en ventas como en presupuesto.
+
 ---
 
 ## 6. Gráfico de Evolución Temporal (`BudgetEvolutionChart`) 📊
@@ -188,3 +191,5 @@ Al igual que en la vista comercial, se implementaron medidas para acelerar las r
    - Se incluye estado de `isFetching` en los componentes `KPICard`, proporcionando feedback visual instantáneo (spinner y leve atenuación) sin desmontar la interfaz ni perder el foco del usuario.
 
 
+
+Los Excel de esta vista incluyen la hoja **Filtros de producto** con los tres niveles seleccionados.

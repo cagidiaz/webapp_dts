@@ -39,8 +39,9 @@ Ubicado a la izquierda para permitir una segmentación rápida y reactiva:
 | **Ejercicio** | Selector desplegable | Años fiscales disponibles (2024, 2025, 2026, 2027). Cambia el año base de análisis. | Permite auditar años cerrados, analizar el ejercicio en curso o revisar la planificación presupuestaria de 2027. |
 | **Meses** | Botonera interactiva (1 al 12) | Permite seleccionar meses individuales o rangos acumulados (por defecto carga YTD, desde enero hasta el mes en curso). | Comparar periodos equivalentes (ej. primer trimestre Q1, semestre o YTD). |
 | **Vendedor** | Selector con búsqueda (`SearchableSelect`) | Filtra las ventas y presupuestos asignados al código de vendedor (ej. `ACI`, `JKU`, `JMO`, `JPG`). Cuenta con botón individual "Limpiar" y opción en el desplegable. | **Control de Acceso (RBAC):** Si el usuario conectado es un comercial, este filtro queda fijado a su propio código y no puede ver a otros comerciales. Los administradores y dirección pueden seleccionar cualquier vendedor o ver "Todos". |
-| **Familia** | Selector con búsqueda (`SearchableSelect`) | Filtra por código de familia de producto de Business Central (ej. `EQUIPOS`, `CONSUMIBLES`, `SERVICIOS`). Dispone de botón individual "Limpiar" en cabecera. | Analizar el cumplimiento por grandes líneas de producto. |
-| **Subfamilias** | Selector múltiple con búsqueda (`MultiSearchableSelect`) | Permite seleccionar una, varias o todas las subfamilias a la vez. Dispone de buscador interno, acciones de "Marcar todas" / "Desmarcar todas", contador visual y botón de "Limpiar (N)". Se sincroniza automáticamente con la familia seleccionada. | Bajar al detalle de varias subcategorías técnicas de interés simultáneamente sin restricciones mono-selección. |
+| **Familia** | Selector con búsqueda | Selecciona la raíz de Business Central, por ejemplo `DTSFLOW`. | Selecciona todas las categorías de la familia. |
+| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama, por ejemplo `FLOW-BAS`. Las opciones siguen la familia. | Limita el análisis a esa rama. |
+| **Categoría final** | Selector múltiple con búsqueda | Selecciona una o varias categorías de artículo, por ejemplo `PF1`. Las opciones siguen la familia y la rama. | Acota ventas, presupuesto, evolución y exportación. |
 | **Buscador de Cliente** | Input con debounce (400ms) | Búsqueda por nombre comercial o código de cliente de Business Central. | Localizar rápidamente la ficha de un cliente concreto sin desmontar el foco (`keepPreviousData`). |
 | **Limpiar Filtros** | Botones contextuales y globales | • **Botón Global `X`:** En la cabecera del panel para restablecer todos los filtros a sus valores iniciales.<br>• **Botones "Limpiar" individuales:** Cada filtro activo (Vendedor, Familia, Subfamilias) incluye un botón de texto claro en su cabecera.<br>• **Píldoras `X` de alto contraste:** Con fondo coloreado (`rose-100`) y separación de texto en cada casilla para evitar solapamientos visuales. | Proporcionar máxima comodidad y visibilidad para resetear filtros parciales o totales. |
 
@@ -138,6 +139,8 @@ Abre **Por segmentos** en la cabecera de la tabla, junto a **Por Clientes** y **
 La tabla muestra ventas netas de producto del ejercicio, presupuesto, desviación, cumplimiento y ventas del año anterior para los mismos meses. El cumplimiento es ventas divididas por presupuesto y se muestra «—» si el presupuesto es cero o negativo. Al cambiar de pestaña, los KPI superiores y el gráfico de evolución siguen visibles en su posición habitual. El filtro **Segmento** se aplica a la tabla y a su Excel.
 
 Pulsa **Exportar** en **Por segmentos** para descargar la hoja `Por segmentos` con las filas y el total visibles. El filtro de segmento se aplica dentro de esa pestaña. Consulta [las reglas de clasificación y cálculo](../../Calculos_Tecnicos.md#72-ventas-y-presupuesto-por-segmento).
+
+La clasificación por cliente de temperatura funciona con los mapeos de `ETM` y `DTSTEMP`. `TS1O` va a OEM y `TS1P` a Process tanto en ventas como en presupuesto.
 
 ---
 
@@ -269,3 +272,5 @@ Para garantizar una respuesta inmediata al interactuar con filtros pesados (fami
 4. **Feedback Visual No Destructivo en KPIs:**
    - Durante la obtención de datos en segundo plano (`isFetching`), las tarjetas de KPI muestran un indicador visual sutil (`Loader2`) y una ligera atenuación sin destruir el contenido ni alterar el layout, preservando el foco y garantizando máxima fluidez de usuario.
 
+
+Los Excel de esta vista incluyen la hoja **Filtros de producto** con los tres niveles seleccionados.

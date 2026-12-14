@@ -20,7 +20,7 @@ import { exportMultiSheetToXlsx } from '../../utils/exportToXlsx';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { formatCurrency, formatNumber } from '../../api/formatters';
-import { KPICard, BudgetEvolutionChart, budgetTableControlsClass, budgetTablePanelClass, budgetTableFooterClass } from './components/budgetShared';
+import { KPICard, BudgetEvolutionChart, budgetTableControlsClass, budgetTablePanelClass, budgetTableFooterClass, categoryFiltersSheet } from './components/budgetShared';
 import { BudgetSegmentsPanel } from './components/BudgetSegmentsPanel';
 import { BudgetFiltersSidebar } from './components/BudgetFiltersSidebar';
 
@@ -44,6 +44,7 @@ export const ProductBudgetPage: React.FC = () => {
   const [segmentCodes, setSegmentCodes] = useState<string[]>([]);
   const [selectedMonths, setSelectedMonths] = useState<number[]>(initialMonths);
   const [familyFilter, setFamilyFilter] = useState<string>('');
+  const [intermediateFilter, setIntermediateFilter] = useState('');
   const [subfamilyFilter, setSubfamilyFilter] = useState<string[]>([]);
   const [salespersonFilter, setSalespersonFilter] = useState<string>('');
   const [pmFilter, setPmFilter] = useState<string>('');
@@ -84,7 +85,7 @@ export const ProductBudgetPage: React.FC = () => {
 
   // Data queries
   const { data: pmCodes = [] } = useQuery({ queryKey: ['pmCodes'], queryFn: getPmCodes });
-  const { data: categories = [] } = useQuery({ queryKey: ['prodCats'], queryFn: getProductFamilies });
+  const { data: categories = [] } = useQuery({ queryKey: ['productFamilies'], queryFn: getProductFamilies });
   const { data: salespersons = [] } = useQuery({ queryKey: ['salesReps'], queryFn: getSalesReps });
 
   // Auto-detect if the logged-in user is a PM
@@ -105,15 +106,16 @@ export const ProductBudgetPage: React.FC = () => {
   const effectivePmCode = isProductManager ? profile?.code : (pmFilter || undefined);
 
   const {
-    data: infiniteData, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading: isLoadingPerf, isFetching: isFetchingPerf
+    data: infiniteData, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading: isLoadingPerf, isFetching: isFetchingPerf, isPlaceholderData
   } = useInfiniteQuery({
-    queryKey: ['productBudgetPerf', year, selectedMonths, salespersonFilter, effectivePmCode, debouncedSearch, familyFilter, subfamilyFilter, debouncedProductCode, sortBy, sortDir],
+    queryKey: ['productBudgetPerf', year, selectedMonths, salespersonFilter, effectivePmCode, debouncedSearch, familyFilter, intermediateFilter, subfamilyFilter, debouncedProductCode, sortBy, sortDir],
     queryFn: ({ pageParam = 0 }) => getProductBudgetPerformance({
       year, months: selectedMonths,
       salespersonCode: salespersonFilter || undefined,
       pmCode: effectivePmCode,
       search: debouncedSearch || undefined,
       familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       productCode: debouncedProductCode || undefined,
       sortBy, sortDir, take: pageSize, skip: pageParam as number
@@ -127,10 +129,11 @@ export const ProductBudgetPage: React.FC = () => {
   });
 
   const { data: evolutionData } = useQuery({
-    queryKey: ['productBudgetEvol', year, familyFilter, subfamilyFilter, salespersonFilter, effectivePmCode, debouncedSearch, debouncedProductCode],
+    queryKey: ['productBudgetEvol', year, familyFilter, intermediateFilter, subfamilyFilter, salespersonFilter, effectivePmCode, debouncedSearch, debouncedProductCode],
     queryFn: () => getProductBudgetEvolution({
       year, 
       familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       salespersonCode: salespersonFilter || undefined,
       pmCode: effectivePmCode,
@@ -170,7 +173,7 @@ export const ProductBudgetPage: React.FC = () => {
   };
 
   const clearFilters = () => {
-    setSelectedMonths([]); setFamilyFilter(''); setSubfamilyFilter([]); setSalespersonFilter('');
+    setSelectedMonths([]); setFamilyFilter(''); setIntermediateFilter(''); setSubfamilyFilter([]); setSalespersonFilter('');
     if (!isProductManager) setPmFilter('');
     setSearchTerm(''); setYear(new Date().getFullYear());
     setProductCodeFilter('');
@@ -203,6 +206,7 @@ export const ProductBudgetPage: React.FC = () => {
       pmCode: effectivePmCode,
       search: debouncedSearch || undefined,
       familyCode: familyFilter || undefined,
+      intermediateSubfamilyCode: intermediateFilter || undefined,
       subfamilyCode: subfamilyFilter.length > 0 ? subfamilyFilter : undefined,
       productCode: debouncedProductCode || undefined,
       sortBy, sortDir,
@@ -234,6 +238,9 @@ export const ProductBudgetPage: React.FC = () => {
           customerName: row.customerName,
           itemNo: prod.itemNo,
           productName: prod.productName,
+          familyCode: prod.familyCode,
+          intermediateSubfamilyCode: prod.intermediateSubfamilyCode,
+          finalCategoryCode: prod.finalCategoryCode,
           facturacion: prod.facturacion || 0,
           facturacionAnioAnterior: (prod as any).facturacionAnioAnterior || 0,
           objetivo: prod.objetivo || 0,
@@ -261,6 +268,9 @@ export const ProductBudgetPage: React.FC = () => {
       { key: 'customerName', label: 'Cliente' },
       { key: 'itemNo', label: 'Código Producto' },
       { key: 'productName', label: 'Producto' },
+      { key: 'familyCode', label: 'Familia' },
+      { key: 'intermediateSubfamilyCode', label: 'Subfamilia intermedia' },
+      { key: 'finalCategoryCode', label: 'Categoría final' },
       { key: 'facturacion', label: `Fact. ${year} (€)`, format: (v: number) => Number(Number(v || 0).toFixed(2)) },
       { key: 'facturacionAnioAnterior', label: `Fact. ${year - 1} (€)`, format: (v: number) => Number(Number(v || 0).toFixed(2)) },
       { key: 'objetivo', label: 'Objetivo (€)', format: (v: number) => Number(Number(v || 0).toFixed(2)) },
@@ -299,6 +309,9 @@ export const ProductBudgetPage: React.FC = () => {
           customerName: row.customerName,
           itemNo: prod.itemNo,
           productName: prod.productName,
+          familyCode: prod.familyCode,
+          intermediateSubfamilyCode: prod.intermediateSubfamilyCode,
+          finalCategoryCode: prod.finalCategoryCode,
           facturacion: prod.facturacion || 0,
           facturacionAnioAnterior: (prod as any).facturacionAnioAnterior || 0,
           objetivo: prod.objetivo || 0,
@@ -334,13 +347,14 @@ export const ProductBudgetPage: React.FC = () => {
           columns,
           totalsRow: sheet2Totals,
         },
+        categoryFiltersSheet(familyFilter, intermediateFilter, subfamilyFilter),
       ],
       `presupuesto_producto_${year}`
     );
   };
 
   const hasActiveFilters = Boolean(
-    selectedMonths.length > 0 || familyFilter || subfamilyFilter.length > 0 || salespersonFilter ||
+    selectedMonths.length > 0 || familyFilter || intermediateFilter || subfamilyFilter.length > 0 || salespersonFilter ||
     (!isProductManager && pmFilter) || productCodeFilter || searchTerm
   );
 
@@ -431,6 +445,8 @@ export const ProductBudgetPage: React.FC = () => {
           categories={categories}
           familyFilter={familyFilter}
           onFamilyChange={setFamilyFilter}
+          intermediateFilter={intermediateFilter}
+          onIntermediateChange={setIntermediateFilter}
           subfamilyFilter={subfamilyFilter}
           onSubfamilyChange={setSubfamilyFilter}
           showSalesperson={true}
@@ -463,7 +479,7 @@ export const ProductBudgetPage: React.FC = () => {
               </button>
             </div>
             <div className="justify-self-end whitespace-nowrap">
-              {showSegments ? <div ref={setSegmentExportTarget} /> : <ExportButton onExport={handleExport} />}
+              {showSegments ? <div ref={setSegmentExportTarget} /> : <ExportButton onExport={handleExport} disabled={isLoadingPerf || isPlaceholderData || searchTerm !== debouncedSearch || productCodeFilter !== debouncedProductCode} />}
             </div>
           </div>
 
@@ -484,7 +500,7 @@ export const ProductBudgetPage: React.FC = () => {
           {showSegments ? (
           <BudgetSegmentsPanel view="product" year={year} months={selectedMonths}
             salespersonCode={salespersonFilter || undefined} pmCode={effectivePmCode} productCode={debouncedProductCode}
-            familyCode={familyFilter} subfamilyCodes={subfamilyFilter}
+            familyCode={familyFilter} intermediateSubfamilyCode={intermediateFilter} subfamilyCodes={subfamilyFilter}
             search={debouncedSearch.trim()} inputSearch={searchTerm} onSearchChange={setSearchTerm}
             segmentCodes={segmentCodes} onSegmentChange={setSegmentCodes} exportTarget={segmentExportTarget} />
           ) : <>

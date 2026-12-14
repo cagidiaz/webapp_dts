@@ -90,10 +90,12 @@ export class SalesService {
   private async resolveSubfamilyCodes(filters: {
     pmCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
   }): Promise<string[] | null> {
-    const { pmCode, familyCode, subfamilyCode } = filters;
+    const { pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode } = filters;
     const cleanPm = pmCode && String(pmCode).trim() !== '' ? String(pmCode).trim() : undefined;
+    const cleanIntermediate = intermediateSubfamilyCode?.trim();
     const cleanFamily = familyCode && String(familyCode).trim() !== '' ? String(familyCode).trim() : undefined;
 
     let cleanSubfamilies: string[] = [];
@@ -103,11 +105,12 @@ export class SalesService {
       cleanSubfamilies = String(subfamilyCode).split(',').map(s => s.trim()).filter(Boolean);
     }
 
-    if (!cleanPm && !cleanFamily && cleanSubfamilies.length === 0) return null;
+    if (!cleanPm && !cleanFamily && !cleanIntermediate && cleanSubfamilies.length === 0) return null;
 
     const catWhere: any = {};
     if (cleanPm) catWhere.pm_code = cleanPm;
     if (cleanFamily) catWhere.family_code = cleanFamily;
+    if (cleanIntermediate) catWhere.intermediate_subfamily_code = cleanIntermediate;
     if (cleanSubfamilies.length === 1) {
       catWhere.subfamily_code = cleanSubfamilies[0];
     } else if (cleanSubfamilies.length > 1) {
@@ -130,11 +133,13 @@ export class SalesService {
   private async resolveItemNos(filters: {
     pmCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
     productCode?: string;
   }): Promise<string[] | null> {
-    const { pmCode, familyCode, subfamilyCode, productCode } = filters;
+    const { pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode, productCode } = filters;
     const cleanPm = pmCode && String(pmCode).trim() !== '' ? String(pmCode).trim() : undefined;
+    const cleanIntermediate = intermediateSubfamilyCode?.trim();
     const cleanFamily = familyCode && String(familyCode).trim() !== '' ? String(familyCode).trim() : undefined;
     
     // Normalizar subfamilias (puede venir como string, string[] o string separado por comas)
@@ -147,18 +152,18 @@ export class SalesService {
 
     const cleanProduct = productCode && String(productCode).trim() !== '' ? String(productCode).trim() : undefined;
 
-    const hasFilter = Boolean(cleanPm || cleanFamily || cleanSubfamilies.length > 0 || cleanProduct);
+    const hasFilter = Boolean(cleanPm || cleanFamily || cleanIntermediate || cleanSubfamilies.length > 0 || cleanProduct);
     if (!hasFilter) return null;
 
     // Caché en memoria para evitar consultas lentas repetidas (TTL: 10 minutos)
-    const cacheKey = `${cleanPm || ''}|${cleanFamily || ''}|${cleanSubfamilies.sort().join(',')}|${cleanProduct || ''}`;
+    const cacheKey = `${cleanPm || ''}|${cleanFamily || ''}|${cleanIntermediate || ''}|${cleanSubfamilies.sort().join(',')}|${cleanProduct || ''}`;
     const cached = this.itemNosCache.get(cacheKey);
     const now = Date.now();
     if (cached && cached.expiresAt > now) {
       return cached.data;
     }
 
-    const matchingSubfamilies = await this.resolveSubfamilyCodes({ pmCode, familyCode, subfamilyCode });
+    const matchingSubfamilies = await this.resolveSubfamilyCodes({ pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode });
     if (matchingSubfamilies !== null && matchingSubfamilies.length === 0) {
       this.itemNosCache.set(cacheKey, { data: [], expiresAt: now + 10 * 60 * 1000 });
       return [];
@@ -261,6 +266,7 @@ export class SalesService {
     months?: number[];
     salespersonCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
     customerCode?: string;
     search?: string;
@@ -271,7 +277,7 @@ export class SalesService {
     limitToToday?: boolean;
   }) {
     const { 
-      year, months, salespersonCode, familyCode, subfamilyCode, 
+      year, months, salespersonCode, familyCode, intermediateSubfamilyCode, subfamilyCode,
       customerCode, search, sortBy, sortDir, take, skip, limitToToday 
     } = filters;
 
@@ -307,8 +313,8 @@ export class SalesService {
     }
 
     const [itemNos, subfamilies] = await Promise.all([
-      this.resolveItemNos({ familyCode, subfamilyCode }),
-      this.resolveSubfamilyCodes({ familyCode, subfamilyCode }),
+      this.resolveItemNos({ familyCode, intermediateSubfamilyCode, subfamilyCode }),
+      this.resolveSubfamilyCodes({ familyCode, intermediateSubfamilyCode, subfamilyCode }),
     ]);
     const hasCategoryFilter = itemNos !== null;
 
@@ -762,7 +768,7 @@ export class SalesService {
 
     // Filtro por Familia / Subfamilia
     const hasSubfamilyFilter = Array.isArray(subfamilyCode) ? subfamilyCode.length > 0 : Boolean(subfamilyCode && String(subfamilyCode).trim() !== "");
-    if ((familyCode && String(familyCode).trim() !== "") || hasSubfamilyFilter) {
+    if ((familyCode && String(familyCode).trim() !== "") || intermediateSubfamilyCode?.trim() || hasSubfamilyFilter) {
       if (itemNos && itemNos.length > 0) {
         ordersWhere.item_code = { in: itemNos };
       } else {
@@ -1066,11 +1072,12 @@ export class SalesService {
     year: number;
     salespersonCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
     customerCode?: string;
     search?: string;
   }) {
-    const { year, salespersonCode, familyCode, subfamilyCode, customerCode, search } = filters;
+    const { year, salespersonCode, familyCode, intermediateSubfamilyCode, subfamilyCode, customerCode, search } = filters;
 
 
     const startDate = new Date(year, 0, 1);
@@ -1115,8 +1122,8 @@ export class SalesService {
     }
 
     const [itemNos, subfamilies] = await Promise.all([
-      this.resolveItemNos({ familyCode, subfamilyCode }),
-      this.resolveSubfamilyCodes({ familyCode, subfamilyCode }),
+      this.resolveItemNos({ familyCode, intermediateSubfamilyCode, subfamilyCode }),
+      this.resolveSubfamilyCodes({ familyCode, intermediateSubfamilyCode, subfamilyCode }),
     ]);
     const hasCategoryFilter = itemNos !== null;
 
@@ -1282,6 +1289,7 @@ export class SalesService {
     salespersonCode?: string;
     pmCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
     productCode?: string;
     search?: string;
@@ -1292,7 +1300,7 @@ export class SalesService {
     limitToToday?: boolean;
   }) {
     const {
-      year, months, salespersonCode, pmCode, familyCode, subfamilyCode,
+      year, months, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode,
       productCode, search, sortBy, sortDir, take, skip, limitToToday
     } = filters;
 
@@ -1301,8 +1309,8 @@ export class SalesService {
 
     // 1. Resolver item_nos y subfamilias según filtros de PM / familia / subfamilia / código producto
     const [itemNos, subfamilies] = await Promise.all([
-      this.resolveItemNos({ pmCode, familyCode, subfamilyCode, productCode }),
-      this.resolveSubfamilyCodes({ pmCode, familyCode, subfamilyCode }),
+      this.resolveItemNos({ pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode, productCode }),
+      this.resolveSubfamilyCodes({ pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode }),
     ]);
     const hasProductFilter = itemNos !== null;
     const itemNosSet = hasProductFilter && itemNos.length > 0 ? new Set(itemNos) : null;
@@ -1551,9 +1559,14 @@ export class SalesService {
       productIds.size > 0
         ? this.prisma.products.findMany({
             where: { item_no: { in: Array.from(productIds) } },
-            select: { item_no: true, description: true },
+            select: {
+              item_no: true,
+              description: true,
+              subfamily_code: true,
+              category: { select: { family_code: true, intermediate_subfamily_code: true } },
+            },
           })
-        : ([] as { item_no: string; description: string | null }[]),
+        : [],
     ]);
 
     const customersDict: Record<string, { name: string; since: Date | null }> = {};
@@ -1561,10 +1574,7 @@ export class SalesService {
       customersDict[c.client_id] = { name: c.name, since: c.created_at };
     });
 
-    const productsDict: Record<string, string> = {};
-    productsData.forEach((p) => {
-      productsDict[p.item_no] = p.description || p.item_no;
-    });
+    const productsByCode = new Map(productsData.map(product => [product.item_no, product]));
 
     // 12. Construir resultado jerárquico Cliente → Productos
     let results = Array.from(clientMap.entries()).map(([customerCode, prodMap]) => {
@@ -1577,9 +1587,13 @@ export class SalesService {
         totalSales += vals.sales;
         totalBudget += vals.budget;
         totalPrevSales += vals.prevSales;
+        const product = productsByCode.get(itemNo);
         return {
           itemNo,
-          productName: productsDict[itemNo] || itemNo,
+          productName: product?.description || itemNo,
+          familyCode: product?.category?.family_code ?? null,
+          intermediateSubfamilyCode: product?.category?.intermediate_subfamily_code ?? null,
+          finalCategoryCode: product?.subfamily_code ?? null,
           facturacion: vals.sales,
           facturacionAnioAnterior: vals.prevSales,
           objetivo: vals.budget,
@@ -1818,19 +1832,20 @@ export class SalesService {
     salespersonCode?: string;
     pmCode?: string;
     familyCode?: string;
+    intermediateSubfamilyCode?: string;
     subfamilyCode?: string | string[];
     productCode?: string;
     search?: string;
   }) {
-    const { year, salespersonCode, pmCode, familyCode, subfamilyCode, productCode, search } = filters;
+    const { year, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode, productCode, search } = filters;
 
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
 
     // 1. Resolver item_nos y subfamilias
     const [itemNos, subfamilies] = await Promise.all([
-      this.resolveItemNos({ pmCode, familyCode, subfamilyCode, productCode }),
-      this.resolveSubfamilyCodes({ pmCode, familyCode, subfamilyCode }),
+      this.resolveItemNos({ pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode, productCode }),
+      this.resolveSubfamilyCodes({ pmCode, familyCode, intermediateSubfamilyCode, subfamilyCode }),
     ]);
     const hasProductFilter = itemNos !== null;
     const itemNosSet = hasProductFilter && itemNos.length > 0 ? new Set(itemNos) : null;

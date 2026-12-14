@@ -12,6 +12,7 @@ import {
   Loader2, ArrowUpDown, ChevronUp, ChevronDown, Coins
 } from 'lucide-react';
 import { InfoPopover, KPISkeleton, TableSkeleton, SearchableSelect, ExportButton } from '../../components/ui';
+import { ProductCategoryFilters } from '../../components/ui/ProductCategoryFilters';
 import { useUIStore } from '../../store/uiStore';
 import { exportToXlsx } from '../../utils/exportToXlsx';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recharts';
@@ -21,6 +22,8 @@ export const ProductsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [familyFilter, setFamilyFilter] = useState('');
+  const [intermediateFilter, setIntermediateFilter] = useState('');
+  const [finalCategories, setFinalCategories] = useState<string[]>([]);
   const [vendorFilter, setVendorFilter] = useState('');
   const [showOnlyWithStock, setShowOnlyWithStock] = useState(false);
   const [hideBlocked, setHideBlocked] = useState(false);
@@ -49,13 +52,21 @@ export const ProductsPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isFetching } = useInfiniteQuery({
-    queryKey: ['products', debouncedSearch, familyFilter, vendorFilter, showOnlyWithStock, hideBlocked, sortBy, sortDir],
-    queryFn: ({ pageParam = 0 }) => getAllProducts({ 
-      take: pageSize, skip: pageParam as number, search: debouncedSearch,
-      family: familyFilter, vendor: vendorFilter, withStock: showOnlyWithStock,
-      isBlocked: hideBlocked ? false : undefined, sortBy, sortDir
-    }),
+  const productFilters = {
+    search: debouncedSearch,
+    familyCode: familyFilter,
+    intermediateSubfamilyCode: intermediateFilter,
+    subfamilyCode: finalCategories.join(','),
+    vendor: vendorFilter,
+    withStock: showOnlyWithStock,
+    isBlocked: hideBlocked ? false : undefined,
+    sortBy,
+    sortDir,
+  };
+
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isFetching, isPlaceholderData } = useInfiniteQuery({
+    queryKey: ['products', productFilters],
+    queryFn: ({ pageParam = 0 }) => getAllProducts({ ...productFilters, take: pageSize, skip: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const nextSkip = allPages.length * pageSize;
@@ -93,7 +104,6 @@ export const ProductsPage: React.FC = () => {
     };
   }, [data]);
 
-  const familyOptions = useMemo(() => families.map(f => ({ value: f.subfamily_code || '', label: f.subfamily_name || f.subfamily_code || '' })), [families]);
   const vendorOptions = useMemo(() => vendors.map(v => ({ value: v, label: v })), [vendors]);
 
   const handleSort = (field: string) => {
@@ -107,23 +117,17 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleExport = async () => {
-    const result = await getAllProducts({
-      take: 99999,
-      skip: 0,
-      search: debouncedSearch,
-      family: familyFilter,
-      vendor: vendorFilter,
-      withStock: showOnlyWithStock,
-      isBlocked: hideBlocked ? false : undefined,
-      sortBy,
-      sortDir,
-    });
+    const result = await getAllProducts({ ...productFilters, take: 99999, skip: 0 });
 
     const columns = [
       { key: 'item_no', label: 'Código' },
       { key: 'description', label: 'Descripción' },
-      { key: 'subfamily_code', label: 'Subfamilia' },
-      { key: 'subfamilyName', label: 'Nombre Subfamilia', format: (_v: any, row: any) => row.category?.subfamily_name || '' },
+      { key: 'familyCode', label: 'Código familia', format: (_v: any, row: any) => row.category?.family_code || '' },
+      { key: 'familyName', label: 'Familia', format: (_v: any, row: any) => row.category?.family_name || '' },
+      { key: 'intermediateCode', label: 'Código subfamilia intermedia', format: (_v: any, row: any) => row.category?.intermediate_subfamily_code || '' },
+      { key: 'intermediateName', label: 'Subfamilia intermedia', format: (_v: any, row: any) => row.category?.intermediate_subfamily_name || '' },
+      { key: 'subfamily_code', label: 'Código categoría final' },
+      { key: 'subfamilyName', label: 'Categoría final', format: (_v: any, row: any) => row.category?.subfamily_name || '' },
       { key: 'inventory_qty', label: 'Stock', format: (v: any) => Number(Number(v).toFixed(0)) },
       { key: 'unit_price', label: 'P.V.P. (€)', format: (v: any) => Number(Number(v).toFixed(2)) },
       { key: 'unit_cost', label: 'Coste (€)', format: (v: any) => Number(Number(v).toFixed(2)) },
@@ -254,9 +258,12 @@ export const ProductsPage: React.FC = () => {
                 <input type="text" className="block w-full pl-10 pr-3 py-1.5 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-dts-primary-dark text-gray-900 dark:text-text-primary-dark placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-dts-secondary/50 sm:text-xs" placeholder="Buscar producto..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-end gap-2">
                 <Filter size={12} className="text-gray-400" />
-                <SearchableSelect options={familyOptions} value={familyFilter} onChange={setFamilyFilter} placeholder="Familias" />
+                <ProductCategoryFilters categories={families}
+                  family={familyFilter} onFamilyChange={setFamilyFilter}
+                  intermediate={intermediateFilter} onIntermediateChange={setIntermediateFilter}
+                  finalCategories={finalCategories} onFinalCategoriesChange={setFinalCategories} />
                 <SearchableSelect options={vendorOptions} value={vendorFilter} onChange={setVendorFilter} placeholder="Proveedores" />
               </div>
               
@@ -274,7 +281,7 @@ export const ProductsPage: React.FC = () => {
 
             {/* Right side: Exporter */}
             <div className="flex items-center">
-              <ExportButton onExport={handleExport} />
+              <ExportButton onExport={handleExport} disabled={isLoading || isPlaceholderData || searchTerm !== debouncedSearch} />
             </div>
           </div>
         </div>
@@ -283,7 +290,7 @@ export const ProductsPage: React.FC = () => {
           <table className="w-full text-left text-sm border-separate border-spacing-0">
             <thead className="bg-dts-primary text-white sticky top-0 z-20 shadow-lg">
               <tr>
-                {[{label: 'Código', key: 'item_no'}, {label: 'Descripción', key: 'description'}, {label: 'Familia', key: 'subfamily_code'}, {label: 'Stock', key: 'inventory_qty', align:'right'}, {label: 'P.V.P.', key: 'unit_price', align:'right'}, {label: 'Margen %', key: 'profit_margin_pct', align:'center'}].map(col => (
+                {[{label: 'Código', key: 'item_no'}, {label: 'Descripción', key: 'description'}, {label: 'Categoría de producto', key: 'subfamily_code'}, {label: 'Stock', key: 'inventory_qty', align:'right'}, {label: 'P.V.P.', key: 'unit_price', align:'right'}, {label: 'Margen %', key: 'profit_margin_pct', align:'center'}].map(col => (
                   <th key={col.key} onClick={() => handleSort(col.key)} className={`px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:bg-white/10 transition-colors ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}>
                     <div className={`flex items-center ${col.align === 'right' ? 'justify-end' : col.align === 'center' ? 'justify-center' : ''}`}>{col.label}{getSortIcon(col.key)}</div>
                   </th>
@@ -295,7 +302,7 @@ export const ProductsPage: React.FC = () => {
                 <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
                   <td className="px-6 py-3 font-bold font-mono text-dts-primary dark:text-dts-secondary">{product.item_no}</td>
                   <td className="px-6 py-3 font-medium text-gray-700 dark:text-gray-200">{product.description || '---'}{product.is_blocked && <span className="ml-2 px-1 rounded text-[8px] bg-red-100 text-red-700 uppercase font-bold">Bloq.</span>}</td>
-                  <td className="px-6 py-3 text-gray-500"><div className="flex flex-col"><span className="text-gray-700 dark:text-gray-300 font-medium">{product.category?.subfamily_name || '---'}</span><span className="text-[10px] font-mono">{product.subfamily_code}</span></div></td>
+                  <td className="px-6 py-3 text-gray-500"><div className="flex flex-col"><span className="text-gray-700 dark:text-gray-300 font-medium">{product.category?.subfamily_name || '---'}</span><span className="text-[10px] font-mono">{[product.category?.family_code, product.category?.intermediate_subfamily_code, product.subfamily_code].filter(Boolean).join(' → ')}</span></div></td>
                   <td className={`px-6 py-3 text-right font-mono font-bold ${Number(product.inventory_qty) > 0 ? 'text-gray-700 dark:text-gray-200' : 'text-red-500'}`}>{Number(product.inventory_qty).toLocaleString('de-DE')}</td>
                   <td className="px-6 py-3 text-right font-mono font-bold">{formatCurrency(Number(product.unit_price), 2)}</td>
                   <td className={`px-6 py-3 text-center font-mono font-bold ${Number(product.profit_margin_pct) >= 30 ? 'text-emerald-500' : 'text-amber-500'}`}>{Number(product.profit_margin_pct).toFixed(2)}%</td>

@@ -36,7 +36,7 @@ Desde la interfaz de usuario en `/settings/budget-generator`, el administrador o
 
 ---
 
-## 3. Estructura de Columnas del Archivo Excel (23 Columnas) 📊
+## 3. Estructura de Columnas del Archivo Excel (25 columnas) 📊
 
 El libro de trabajo generado (`.xlsx`) organiza los datos en **una única fila continua por cada combinación Cliente + Producto**, presentando en columnas paralelas independientes los datos del ejercicio anterior (ej. 2025) y del año en curso (ej. 2026), evitando la duplicidad de filas y facilitando la visión 360° al equipo comercial:
 
@@ -49,8 +49,8 @@ El libro de trabajo generado (`.xlsx`) organiza los datos en **una única fila c
 | **E** | **Cod Product Manager** | `pmCode` | Texto centrado | Código del Product Manager responsable de la categoría. |
 | **F** | **familia** | `familyCode` | Texto centrado | Código de familia de producto. |
 | **G** | **Desc_familia** | `familyName` | Texto | Descripción de la familia de producto. |
-| **H** | **subfamilia** | `subfamilyCode` | Texto centrado | Código de subfamilia de producto. |
-| **I** | **Desc_subfam** | `subfamilyName` | Texto | Descripción de la subfamilia de producto. |
+| **H** | **subfamilia** | `subfamilyCode` | Texto centrado | Código de categoría final de producto. |
+| **I** | **Desc_subfam** | `subfamilyName` | Texto | Descripción de la categoría final de producto. |
 | **J** | **Nº producto** | `productNo` | Texto centrado | Código de artículo/referencia comercial (`Item`), situado a la izquierda de la descripción. |
 | **K** | **Descripción** | `description` | Texto | Nombre o descripción oficial del artículo. |
 | **L** | **UdFacturadas {Año Anterior}** | `udFacturadasPrev` | **Histórico Gris** (`#,##0`) | Unidades netas facturadas en el ejercicio cerrado anterior (ej. 2025). Fondo gris suave (`#F3F4F6`) y cabecera pizarra (`#475569`). |
@@ -65,6 +65,8 @@ El libro de trabajo generado (`.xlsx`) organiza los datos en **una única fila c
 | **U** | **€ Cartera** | `eurosCartera` | Moneda (`#,##0.00 €`) | Importe valorado de los pedidos vivos en cartera. |
 | **V** | **€ Previsión {Año}** | `=SI(O(ESBLANCO(O);ESBLANCO(Q)); ""; O*Q)` | **Fórmula Bloqueada** (`#,##0.00 €`) | Importe proyectado de cierre (`UdPrevisión * PrecioVentaActual`). |
 | **W** | **€ Objetivo {Año Siguiente}** | `=SI(O(ESBLANCO(P);ESBLANCO(R)); ""; P*R)` | **Fórmula Bloqueada** (`#,##0.00 €`) | Meta en euros proyectada automáticamente (`UdObjetivo * PrecioVentaSiguiente`). |
+| **X** | **Código subfamilia intermedia** | `intermediateCode` | Texto | Código de la rama intermedia. |
+| **Y** | **Subfamilia intermedia** | `intermediateName` | Texto | Descripción de la rama intermedia. |
 
 ---
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ExportSheet } from '../../../utils/exportToXlsx';
 import { Loader2 } from 'lucide-react';
 import { 
   ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, 
@@ -198,3 +199,15 @@ export const budgetTableControlsClass = "flex h-[71px] shrink-0 items-center jus
 
 export const budgetTablePanelClass = 'lg:col-span-4 flex h-[clamp(520px,65vh,760px)] min-w-0 lg:h-auto lg:self-stretch lg:[contain:size] flex-col rounded-xl border border-gray-100 bg-white shadow-card dark:border-gray-800 dark:bg-surface-card-dark';
 export const budgetTableFooterClass = 'h-10 shrink-0 border-t border-white/10 bg-dts-primary font-bold uppercase text-white';
+
+export function categoryFiltersSheet(family: string, intermediate: string, finalCategories: string[]): ExportSheet {
+  return {
+    sheetName: 'Filtros de producto',
+    columns: [{ key: 'level', label: 'Nivel' }, { key: 'selection', label: 'Códigos seleccionados' }],
+    rows: [
+      { level: 'Familia', selection: family || 'Todas' },
+      { level: 'Subfamilia intermedia', selection: intermediate || 'Todas' },
+      { level: 'Categoría final', selection: finalCategories.join(', ') || 'Todas' },
+    ],
+  };
+}

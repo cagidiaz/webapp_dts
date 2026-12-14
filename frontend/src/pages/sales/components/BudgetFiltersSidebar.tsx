@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Filter, X } from 'lucide-react';
 import { InfoPopover } from '../../../components/ui/InfoPopover';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
-import { MultiSearchableSelect } from '../../../components/ui/MultiSearchableSelect';
+import { ProductCategoryFilters } from '../../../components/ui/ProductCategoryFilters';
 import { MONTHS } from './budgetShared';
 import type { ProductCategory } from '../../../api/products';
 
@@ -16,6 +16,8 @@ export interface BudgetFiltersSidebarProps {
   categories: ProductCategory[];
   familyFilter: string;
   onFamilyChange: (family: string) => void;
+  intermediateFilter: string;
+  onIntermediateChange: (code: string) => void;
   subfamilyFilter: string[];
   onSubfamilyChange: (subfamilies: string[]) => void;
 
@@ -50,6 +52,8 @@ export const BudgetFiltersSidebar: React.FC<BudgetFiltersSidebarProps> = ({
   categories,
   familyFilter,
   onFamilyChange,
+  intermediateFilter,
+  onIntermediateChange,
   subfamilyFilter,
   onSubfamilyChange,
   showSalesperson = true,
@@ -67,43 +71,6 @@ export const BudgetFiltersSidebar: React.FC<BudgetFiltersSidebarProps> = ({
   hasActiveFilters,
   sidebarRef,
 }) => {
-  // Opciones de familia deduplicadas
-  const familyOptions = useMemo(() => {
-    const uniqueFamilies = new Map<string, string>();
-    categories.forEach(c => {
-      if (c.family_code) uniqueFamilies.set(c.family_code, c.family_name || c.family_code);
-    });
-    return Array.from(uniqueFamilies.entries()).map(([code, name]) => ({
-      value: code,
-      label: `${code} - ${name}`,
-    }));
-  }, [categories]);
-
-  // Opciones de subfamilia filtradas por la familia seleccionada (si la hay)
-  const subfamilyOptions = useMemo(() => {
-    let filtered = categories;
-    if (familyFilter) {
-      filtered = filtered.filter(s => s.family_code === familyFilter);
-    }
-    const uniqueSubfamilies = new Map<string, string>();
-    filtered.forEach(c => {
-      if (c.subfamily_code) uniqueSubfamilies.set(c.subfamily_code, c.subfamily_name || c.subfamily_code);
-    });
-    return Array.from(uniqueSubfamilies.entries()).map(([code, name]) => ({
-      value: code,
-      label: `${code} - ${name}`,
-    }));
-  }, [categories, familyFilter]);
-
-  // Manejadores sincronizados de familia y subfamilia
-  const handleFamilyChange = (val: string) => {
-    onFamilyChange(val);
-    if (val) {
-      const validSubfamilies = new Set(categories.filter(c => c.family_code === val).map(c => c.subfamily_code));
-      onSubfamilyChange(subfamilyFilter.filter(sub => validSubfamilies.has(sub)));
-    }
-  };
-
   return (
     <div
       ref={sidebarRef}
@@ -217,47 +184,10 @@ export const BudgetFiltersSidebar: React.FC<BudgetFiltersSidebarProps> = ({
           </div>
         )}
 
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold text-gray-400 uppercase">Familia</span>
-            {familyFilter && (
-              <button
-                type="button"
-                onClick={() => handleFamilyChange('')}
-                className="text-[10px] font-bold text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:underline transition-colors cursor-pointer"
-              >
-                Limpiar
-              </button>
-            )}
-          </div>
-          <SearchableSelect
-            options={familyOptions}
-            value={familyFilter}
-            onChange={handleFamilyChange}
-            placeholder="Todas..."
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold text-gray-400 uppercase">Subfamilias</span>
-            {subfamilyFilter.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onSubfamilyChange([])}
-                className="text-[10px] font-bold text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:underline transition-colors cursor-pointer"
-              >
-                Limpiar ({subfamilyFilter.length})
-              </button>
-            )}
-          </div>
-          <MultiSearchableSelect
-            options={subfamilyOptions}
-            value={subfamilyFilter}
-            onChange={onSubfamilyChange}
-            placeholder="Todas..."
-          />
-        </div>
+        <ProductCategoryFilters categories={categories}
+          family={familyFilter} onFamilyChange={onFamilyChange}
+          intermediate={intermediateFilter} onIntermediateChange={onIntermediateChange}
+          finalCategories={subfamilyFilter} onFinalCategoriesChange={onSubfamilyChange} />
 
         {onProductCodeChange && (
           <div>

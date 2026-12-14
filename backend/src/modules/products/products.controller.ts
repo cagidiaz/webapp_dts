@@ -15,7 +15,10 @@ export class ProductsController {
   @ApiQuery({ name: 'take', required: false, type: Number })
   @ApiQuery({ name: 'skip', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
-  @ApiQuery({ name: 'family', required: false, type: String })
+  @ApiQuery({ name: 'family', required: false, type: String, description: 'Código final (compatibilidad)' })
+  @ApiQuery({ name: 'familyCode', required: false, type: String })
+  @ApiQuery({ name: 'intermediateSubfamilyCode', required: false, type: String })
+  @ApiQuery({ name: 'subfamilyCode', required: false, type: String })
   @ApiQuery({ name: 'vendor', required: false, type: String })
   @ApiQuery({ name: 'withStock', required: false, type: Boolean })
   @ApiQuery({ name: 'isBlocked', required: false, type: Boolean })
@@ -26,6 +29,9 @@ export class ProductsController {
     @Query('skip') skip?: number,
     @Query('search') search?: string,
     @Query('family') family?: string,
+    @Query('familyCode') familyCode?: string,
+    @Query('intermediateSubfamilyCode') intermediateSubfamilyCode?: string,
+    @Query('subfamilyCode') subfamilyCode?: string,
     @Query('vendor') vendor?: string,
     @Query('withStock') withStock?: string,
     @Query('isBlocked') isBlocked?: string,
@@ -36,7 +42,10 @@ export class ProductsController {
       take, 
       skip, 
       search, 
-      family, 
+      family,
+      familyCode,
+      intermediateSubfamilyCode,
+      subfamilyCode,
       vendor, 
       withStock: withStock === 'true',
       isBlocked: isBlocked === 'true' ? true : isBlocked === 'false' ? false : undefined,

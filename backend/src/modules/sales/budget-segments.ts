@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import catalog from '../customers/customer-segments.catalog.json';
+import { dynamicTemperatureMapping, fixedTemperatureSegment, segmentCategoryMapping } from '../customers/segment-category-mapping';
 
 export interface BudgetSegmentFilters {
   year: number;
@@ -8,6 +9,7 @@ export interface BudgetSegmentFilters {
   salespersonCode?: string;
   pmCode?: string;
   familyCode?: string;
+  intermediateSubfamilyCode?: string;
   subfamilyCodes: string[];
   segmentCodes: string[];
   productCode?: string;
@@ -15,7 +17,7 @@ export interface BudgetSegmentFilters {
 }
 
 export async function getBudgetSegments(prisma: PrismaService, filters: BudgetSegmentFilters) {
-  const { year, months, salespersonCode, pmCode, familyCode, subfamilyCodes, segmentCodes, productCode, search } = filters;
+  const { year, months, salespersonCode, pmCode, familyCode, intermediateSubfamilyCode, subfamilyCodes, segmentCodes, productCode, search } = filters;
   const start = `${year}-01-01`;
   const end = `${year + 1}-01-01`;
   const previous = `${year - 1}-01-01`;
@@ -51,22 +53,22 @@ export async function getBudgetSegments(prisma: PrismaService, filters: BudgetSe
         AND (d.customer_no ILIKE ${searchPattern} OR c.name ILIKE ${searchPattern})
     ), classified AS (
       SELECT e.*,
-        COALESCE(m.segment_code, CASE
-          WHEN m.family_code IN ('ETM', 'DTSTEMP') AND m.segment_code IS NULL
+        COALESCE(${fixedTemperatureSegment}, mapping.segment_code, CASE
+          WHEN ${dynamicTemperatureMapping}
                AND e.customer_code <> '99999999' AND NULLIF(TRIM(c.business_model), '') IS NOT NULL
             THEN CASE WHEN UPPER(TRIM(c.business_model)) = 'OEM' THEN 'dtstemp-oem' ELSE 'dtstemp-process' END
           WHEN e.source = 'budget' AND (
-            pc.family_code = 'ETM'
-            OR (m.family_code = 'DTSTEMP' AND m.segment_code IS NULL)
-            OR (pc.family_code = 'DTSTEMP' AND pc.subfamily_code IN ('TS1O', 'TS1P'))
+            ${dynamicTemperatureMapping}
+            OR COALESCE(mapping.family_code, pc.family_code) = 'ETM'
           ) THEN 'dtstemp-process'
         END, 'unclassified') AS segment
       FROM entries e
       LEFT JOIN public.customers c ON c.client_id = e.customer_code
       LEFT JOIN public.product_categories pc ON pc.subfamily_code = e.subfamily_code
-      LEFT JOIN public.crm_segment_subcategories m ON m.family_code = pc.family_code AND m.subfamily_code = pc.subfamily_code
+      ${segmentCategoryMapping}
       WHERE (${pmCode ?? null}::text IS NULL OR e.pm_code = ${pmCode ?? null})
         AND (${familyCode ?? null}::text IS NULL OR pc.family_code = ${familyCode ?? null})
+        AND (${intermediateSubfamilyCode ?? null}::text IS NULL OR pc.intermediate_subfamily_code = ${intermediateSubfamilyCode ?? null})
         ${subfamilies} ${period}
     )
     SELECT segment, EXTRACT(MONTH FROM entry_date)::int AS month,
