@@ -40,7 +40,7 @@ Ubicado a la izquierda para permitir una segmentación rápida y reactiva:
 | **Meses** | Botonera interactiva (1 al 12) | Permite seleccionar meses individuales o rangos acumulados (por defecto carga YTD, desde enero hasta el mes en curso). | Comparar periodos equivalentes (ej. primer trimestre Q1, semestre o YTD). |
 | **Vendedor** | Selector con búsqueda (`SearchableSelect`) | Filtra las ventas y presupuestos asignados al código de vendedor (ej. `ACI`, `JKU`, `JMO`, `JPG`). Cuenta con botón individual "Limpiar" y opción en el desplegable. | **Control de Acceso (RBAC):** Si el usuario conectado es un comercial, este filtro queda fijado a su propio código y no puede ver a otros comerciales. Los administradores y dirección pueden seleccionar cualquier vendedor o ver "Todos". |
 | **Familia** | Selector con búsqueda | Selecciona la raíz de Business Central, por ejemplo `DTSFLOW`. | Selecciona todas las categorías de la familia. |
-| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama, por ejemplo `FLOW-BAS`. Las opciones siguen la familia. | Limita el análisis a esa rama. |
+| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama completa o un grupo dentro de ella. Las opciones siguen la familia. | Limita el análisis y el Excel a la selección. |
 | **Categoría final** | Selector múltiple con búsqueda | Selecciona una o varias categorías de artículo, por ejemplo `PF1`. Las opciones siguen la familia y la rama. | Acota ventas, presupuesto, evolución y exportación. |
 | **Buscador de Cliente** | Input con debounce (400ms) | Búsqueda por nombre comercial o código de cliente de Business Central. | Localizar rápidamente la ficha de un cliente concreto sin desmontar el foco (`keepPreviousData`). |
 | **Limpiar Filtros** | Botones contextuales y globales | • **Botón Global `X`:** En la cabecera del panel para restablecer todos los filtros a sus valores iniciales.<br>• **Botones "Limpiar" individuales:** Cada filtro activo (Vendedor, Familia, Subfamilias) incluye un botón de texto claro en su cabecera.<br>• **Píldoras `X` de alto contraste:** Con fondo coloreado (`rose-100`) y separación de texto en cada casilla para evitar solapamientos visuales. | Proporcionar máxima comodidad y visibilidad para resetear filtros parciales o totales. |
@@ -274,3 +274,5 @@ Para garantizar una respuesta inmediata al interactuar con filtros pesados (fami
 
 
 Los Excel de esta vista incluyen la hoja **Filtros de producto** con los tres niveles seleccionados.
+
+En **Subfamilia intermedia**, `PRES-GAU` incluye toda la rama de indicadores de presión. Elige `PRES-GAU-SSG` (Presión indicadores acero inox.) o `PRES-GAU-UPG` (Presión indicadores OEM) para acotar la consulta a un grupo. **Categoría final** ofrece las categorías de la rama o del grupo seleccionado.

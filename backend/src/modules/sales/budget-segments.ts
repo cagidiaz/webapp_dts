@@ -1,3 +1,4 @@
+import { intermediateCategorySql } from '../../common/intermediate-category-filter';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import catalog from '../customers/customer-segments.catalog.json';
@@ -68,7 +69,7 @@ export async function getBudgetSegments(prisma: PrismaService, filters: BudgetSe
       ${segmentCategoryMapping}
       WHERE (${pmCode ?? null}::text IS NULL OR e.pm_code = ${pmCode ?? null})
         AND (${familyCode ?? null}::text IS NULL OR pc.family_code = ${familyCode ?? null})
-        AND (${intermediateSubfamilyCode ?? null}::text IS NULL OR pc.intermediate_subfamily_code = ${intermediateSubfamilyCode ?? null})
+        ${intermediateCategorySql(intermediateSubfamilyCode)}
         ${subfamilies} ${period}
     )
     SELECT segment, EXTRACT(MONTH FROM entry_date)::int AS month,

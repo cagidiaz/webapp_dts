@@ -1,3 +1,4 @@
+import { intermediateCategorySql } from '../../common/intermediate-category-filter';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -22,7 +23,7 @@ export class CustomerSegmentsService {
     const productScoped = Boolean(familyCode || intermediateSubfamilyCode || finalCategories.length);
     const categoryFilter = Prisma.sql`
       ${familyCode ? Prisma.sql`AND pc.family_code = ${familyCode}` : Prisma.empty}
-      ${intermediateSubfamilyCode ? Prisma.sql`AND pc.intermediate_subfamily_code = ${intermediateSubfamilyCode}` : Prisma.empty}
+      ${intermediateCategorySql(intermediateSubfamilyCode)}
       ${finalCategories.length ? Prisma.sql`AND pc.subfamily_code IN (${Prisma.join(finalCategories)})` : Prisma.empty}
     `;
     const scope = await resolveCrmDataScope(this.prisma, userId);

@@ -124,8 +124,8 @@ export const ProductsPage: React.FC = () => {
       { key: 'description', label: 'Descripción' },
       { key: 'familyCode', label: 'Código familia', format: (_v: any, row: any) => row.category?.family_code || '' },
       { key: 'familyName', label: 'Familia', format: (_v: any, row: any) => row.category?.family_name || '' },
-      { key: 'intermediateCode', label: 'Código subfamilia intermedia', format: (_v: any, row: any) => row.category?.intermediate_subfamily_code || '' },
-      { key: 'intermediateName', label: 'Subfamilia intermedia', format: (_v: any, row: any) => row.category?.intermediate_subfamily_name || '' },
+      { key: 'intermediateCode', label: 'Código subfamilia intermedia', format: (_v: any, row: any) => [row.category?.intermediate_subfamily_code, row.category?.nested_subfamily_code].filter(Boolean).join('-') },
+      { key: 'intermediateName', label: 'Subfamilia intermedia', format: (_v: any, row: any) => [row.category?.intermediate_subfamily_name, row.category?.nested_subfamily_name].filter(Boolean).join(' → ') },
       { key: 'subfamily_code', label: 'Código categoría final' },
       { key: 'subfamilyName', label: 'Categoría final', format: (_v: any, row: any) => row.category?.subfamily_name || '' },
       { key: 'inventory_qty', label: 'Stock', format: (v: any) => Number(Number(v).toFixed(0)) },
@@ -302,7 +302,7 @@ export const ProductsPage: React.FC = () => {
                 <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
                   <td className="px-6 py-3 font-bold font-mono text-dts-primary dark:text-dts-secondary">{product.item_no}</td>
                   <td className="px-6 py-3 font-medium text-gray-700 dark:text-gray-200">{product.description || '---'}{product.is_blocked && <span className="ml-2 px-1 rounded text-[8px] bg-red-100 text-red-700 uppercase font-bold">Bloq.</span>}</td>
-                  <td className="px-6 py-3 text-gray-500"><div className="flex flex-col"><span className="text-gray-700 dark:text-gray-300 font-medium">{product.category?.subfamily_name || '---'}</span><span className="text-[10px] font-mono">{[product.category?.family_code, product.category?.intermediate_subfamily_code, product.subfamily_code].filter(Boolean).join(' → ')}</span></div></td>
+                  <td className="px-6 py-3 text-gray-500"><div className="flex flex-col"><span className="text-gray-700 dark:text-gray-300 font-medium">{product.category?.subfamily_name || '---'}</span><span className="text-[10px] font-mono">{[product.category?.family_code, product.category?.intermediate_subfamily_code, product.category?.nested_subfamily_code, product.subfamily_code].filter(Boolean).join(' → ')}</span></div></td>
                   <td className={`px-6 py-3 text-right font-mono font-bold ${Number(product.inventory_qty) > 0 ? 'text-gray-700 dark:text-gray-200' : 'text-red-500'}`}>{Number(product.inventory_qty).toLocaleString('de-DE')}</td>
                   <td className="px-6 py-3 text-right font-mono font-bold">{formatCurrency(Number(product.unit_price), 2)}</td>
                   <td className={`px-6 py-3 text-center font-mono font-bold ${Number(product.profit_margin_pct) >= 30 ? 'text-emerald-500' : 'text-amber-500'}`}>{Number(product.profit_margin_pct).toFixed(2)}%</td>

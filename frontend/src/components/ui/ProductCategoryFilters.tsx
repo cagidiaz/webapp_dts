@@ -22,13 +22,38 @@ function options(rows: ProductCategory[], codeKey: keyof ProductCategory, nameKe
     .sort((a, b) => a.label.localeCompare(b.label, 'es'));
 }
 
+const pressureGroupLabels: Record<string, string> = {
+  'PRES-GAU:SSG': 'Presión indicadores acero inox.',
+  'PRES-GAU:UPG': 'Presión indicadores OEM',
+};
+
+function matchesIntermediate(row: ProductCategory, selection: string) {
+  const [branch, group] = selection.split(':');
+  return row.intermediate_subfamily_code === branch && (!group || row.nested_subfamily_code === group);
+}
+
+function intermediateOptions(rows: ProductCategory[]) {
+  const branches = options(rows, 'intermediate_subfamily_code', 'intermediate_subfamily_name');
+  return branches.flatMap(branch => {
+    const groups = options(rows.filter(row => row.intermediate_subfamily_code === branch.value),
+      'nested_subfamily_code', 'nested_subfamily_name');
+    return [branch, ...groups.map(group => {
+      const value = branch.value + ':' + group.value;
+      const name = pressureGroupLabels[value]
+        || rows.find(row => matchesIntermediate(row, value))?.nested_subfamily_name
+        || group.value;
+      return { value, label: branch.value + '-' + group.value + ' - ' + name };
+    })];
+  });
+}
+
 export function ProductCategoryFilters({
   categories, family, intermediate, finalCategories,
   onFamilyChange, onIntermediateChange, onFinalCategoriesChange,
 }: Props) {
   const familyRows = family ? categories.filter(row => row.family_code === family) : categories;
   const finalRows = intermediate
-    ? familyRows.filter(row => row.intermediate_subfamily_code === intermediate)
+    ? familyRows.filter(row => matchesIntermediate(row, intermediate))
     : familyRows;
 
   const retainFinalCategories = (rows: ProductCategory[]) => {
@@ -37,14 +62,14 @@ export function ProductCategoryFilters({
   };
   const changeFamily = (code: string) => {
     const rows = code ? categories.filter(row => row.family_code === code) : categories;
-    const branch = rows.filter(row => row.intermediate_subfamily_code === intermediate);
+    const branch = rows.filter(row => matchesIntermediate(row, intermediate));
     onFamilyChange(code);
     if (intermediate && branch.length === 0) onIntermediateChange('');
     retainFinalCategories(intermediate && branch.length ? branch : rows);
   };
   const changeIntermediate = (code: string) => {
     onIntermediateChange(code);
-    retainFinalCategories(code ? familyRows.filter(row => row.intermediate_subfamily_code === code) : familyRows);
+    retainFinalCategories(code ? familyRows.filter(row => matchesIntermediate(row, code)) : familyRows);
   };
 
   return <>
@@ -55,7 +80,7 @@ export function ProductCategoryFilters({
     </div>
     <div className="min-w-0 space-y-1">
       <span className="block text-[10px] font-bold uppercase text-gray-500">Subfamilia intermedia</span>
-      <SearchableSelect options={options(familyRows, 'intermediate_subfamily_code', 'intermediate_subfamily_name')}
+      <SearchableSelect options={intermediateOptions(familyRows)}
         value={intermediate} onChange={changeIntermediate} placeholder="Todas las subfamilias" />
     </div>
     <div className="min-w-0 space-y-1">

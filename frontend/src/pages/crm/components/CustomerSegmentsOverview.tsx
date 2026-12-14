@@ -103,7 +103,7 @@ export function CustomerSegmentsOverview({ profileId }: {profileId?: string}) {
       vendedor: row.salesperson_code || '',
       segmento: showUnclassified ? 'Sin segmento' : labels.get(row.segment_code) || row.segment_code,
       familia: showUnclassified ? row.family_code : productFamily,
-      intermedia: showUnclassified ? row.intermediate_subfamily_code : intermediate,
+      intermedia: showUnclassified ? row.intermediate_subfamily_code : intermediate.replace(':', '-'),
       categoriaFinal: showUnclassified ? row.subfamily_code : finalCategories.join(', '),
       producto: row.product_no || '',
       descripcion: row.product_name || '',

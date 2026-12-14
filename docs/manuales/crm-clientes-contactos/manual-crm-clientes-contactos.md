@@ -1,7 +1,7 @@
 # Manual de usuario | CRM Clientes y Contactos
 
 **dTS Instruments · Guía práctica desde cero**  
-Edición 1.24 · 1 de diciembre de 2026 · Uso interno
+Edición 1.25 · 14 de diciembre de 2026 · Uso interno
 
 Este manual explica qué hacer, dónde pulsar y cómo comprobar el resultado. Está pensado para usuarios sin experiencia previa con un CRM. Las capturas proceden de la aplicación real, consultada el 19/10/2026; los nombres, importes y contadores cambiarán con el uso. Los diagramas son explicativos y no representan pantallas adicionales. La edición 1.2 añade contactos compactos, segmentos y potencialidad anual y una referencia diferenciada a Ventas-Clientes; no presenta las capturas antiguas como pantallas nuevas. Los esquemas de agenda y formulario incorporados el 22/10/2026 reflejan la nueva distribución; las capturas del 19/10 son una referencia de la edición anterior.
 
@@ -361,12 +361,12 @@ El comercial puede editar los segmentos de sus clientes y Admin los de todos los
 1. En CRM > Clientes, pulsa **Segmentos y potencial**. Las pestañas superiores identifican la vista activa y resaltan al pasar el ratón.
 2. Consulta los tres indicadores: facturación clasificada y, aparte con un signo +, ventas sin clasificar; potencialidad anual registrada; y número e importe neto de líneas sin clasificar. Pulsa el icono de información de cada indicador para consultar su fórmula y filtros.
 3. Las tarjetas de familia muestran facturación y potencialidad; pulsa una familia con subcategorías para desplegar sus segmentos. Pulsa un segmento desplegado para filtrar la tabla.
-4. En la barra de la tabla, busca un cliente o filtra por vendedor, familia, segmento y estado de potencialidad. El comercial solo consulta su cartera; los perfiles con acceso global pueden filtrar por vendedor. Usa **Restablecer filtros** para recuperar la vista completa.
+4. En la barra de la tabla, busca un cliente o filtra por vendedor, segmento y estado de potencialidad. Para acotar la facturación, usa **Familia**, **Subfamilia intermedia** y **Categoría final**. En **Subfamilia intermedia**, `PRES-GAU` incluye toda la rama de indicadores de presión. Elige `PRES-GAU-SSG` (Presión indicadores acero inox.) o `PRES-GAU-UPG` (Presión indicadores OEM) para acotar la consulta a un grupo. **Categoría final** ofrece las categorías de la rama o del grupo seleccionado. El comercial solo consulta su cartera; los perfiles con acceso global pueden filtrar por vendedor. Usa **Restablecer filtros** para recuperar la vista completa.
 5. Cada fila representa un cliente y segmento. Desplázate dentro de la tabla para mostrar más filas. Pulsa el cliente para abrir su ficha y editar allí la potencialidad.
-6. Para localizar productos pendientes, elige **Sin segmento** en el filtro de segmento. Aparece el detalle por cliente y producto del año en curso; los filtros de familia y potencialidad se desactivan en este modo.
+6. Para localizar productos pendientes, elige **Sin segmento** en el filtro de segmento. Aparece el detalle por cliente y producto del año en curso; puedes acotarlo con los filtros de producto.
 7. Pulsa **Excel** para descargar todas las filas filtradas, incluidas las que aún no aparecen en pantalla.
 
-La facturación suma facturas y resta abonos de productos, sin IVA ni cuentas. Las líneas sin clasificar se muestran aparte y solo responden a los filtros de vendedor y cliente. La potencialidad es una estimación anual; la facturación corresponde a lo acumulado en el año. Son periodos diferentes. Las facturas históricas pueden hacer que una fila permanezca visible aunque su facturación del año sea cero.
+La facturación suma facturas y resta abonos de productos, sin IVA ni cuentas. Las líneas sin clasificar se muestran aparte. El Excel refleja la selección de producto. Restablece los filtros de producto para consultar la potencialidad por cliente y segmento. La potencialidad es una estimación anual; la facturación corresponde a lo acumulado en el año. Son periodos diferentes. Las facturas históricas pueden hacer que una fila permanezca visible aunque su facturación del año sea cero.
 
 ### 4.8 Clasificación de segmentos
 

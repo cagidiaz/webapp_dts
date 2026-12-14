@@ -174,6 +174,8 @@ Ambas vistas usan `GET /sales/budget-segments`. La consulta clasifica las línea
 
 El objetivo de captación del **cliente** `99999999` se reparte según sus propias líneas de presupuesto. Las ventas de clientes nuevos reales se clasifican por los productos vendidos y se suman una sola vez. La desviación es ventas menos presupuesto. El cumplimiento solo se calcula si el presupuesto es positivo y el total calcula su propio porcentaje sobre las sumas.
 
+El parámetro `intermediateSubfamilyCode` acepta el código de una rama, como `PRES-GAU`, o el código de rama y grupo, como `PRES-GAU:SSG`. El valor compuesto exige la coincidencia de ambos niveles en `product_categories`. La selección de rama incluye sus grupos descendientes y se puede combinar con categorías finales. Este criterio se comparte entre el catálogo, las vistas de presupuestos y la facturación de Segmentos y potencial del CRM.
+
 El filtro de segmento actúa dentro de la pestaña **Por segmentos**. Las métricas de esa pestaña comparan exclusivamente facturación de producto y presupuesto. Para el seguimiento de cartera, prepagos y cuentas, se usa el detalle habitual.
 
 ## 8. Origen de Datos (PostgreSQL / Supabase)

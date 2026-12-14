@@ -86,6 +86,8 @@ Consulta la [guía paso a paso de filtros y totales](#ventas--clientes-guía-de-
 
 Las dos vistas de presupuestos usan el mismo diseño de tablas y pestañas que el CRM. **Exportar XLSX** está a la derecha de las pestañas y descarga la vista activa.
 
+En el **Catálogo de Productos**, **Ventas vs Presupuestos** y **Presupuesto por Product Manager**, elige **Familia**, luego **Subfamilia intermedia** y, si necesitas más detalle, **Categoría final**. En **Subfamilia intermedia**, `PRES-GAU` incluye toda la rama de indicadores de presión. Elige `PRES-GAU-SSG` (Presión indicadores acero inox.) o `PRES-GAU-UPG` (Presión indicadores OEM) para acotar la consulta a un grupo. **Categoría final** ofrece las categorías de la rama o del grupo seleccionado. Los Excel de presupuestos registran la selección en la hoja **Filtros de producto**.
+
 Ubicado en `/sales/budgets`, es la pantalla neurálgica de seguimiento del grado de cumplimiento comercial frente al plan anual de dTS Instruments.
 
 * **Bandeja Superior de KPIs**:
@@ -600,7 +602,7 @@ Componente 1.1.2: instalar el ZIP actualizado conservando la vinculación. Sin S
 
 ## Manual ilustrado de CRM Clientes y Contactos
 
-Consulta el [manual práctico desde cero](manuales/crm-clientes-contactos/manual-crm-clientes-contactos.md) o su [PDF para formación](../output/pdf/manual-crm-clientes-contactos.pdf). Contiene 34 capítulos con procedimientos, 11 capturas reales y seis diagramas explicativos. Edición 22/10/2026.
+Consulta el [manual práctico desde cero](manuales/crm-clientes-contactos/manual-crm-clientes-contactos.md) o su [PDF para formación](../output/pdf/manual-crm-clientes-contactos.pdf). Contiene 34 capítulos con procedimientos, 11 capturas reales y seis diagramas explicativos. Edición 1.25, 14/12/2026.
 
 
 ## Cierre de las pruebas principales de Outlook (20/10/2026)
@@ -747,6 +749,10 @@ El comercial edita sus clientes y Admin puede editar todos los autorizados. Si n
 
 El PDF de **Ayuda → Manuales de usuario** se actualiza a **edición 1.2, 26/10/2026**, con 35 capítulos y 43 páginas. Incluye contactos compactos con navegación directa, segmentos y potencialidad anual, referencia por `client_id` estable de BC y una sección diferenciada de Ventas-Clientes (mapa, filtros y pie de totales). Se conserva el estado pendiente de instalación/pruebas reales de segmentos. Markdown, PDF fuente y PDF/catálogo de `backend/assets/user-manuals` se mantienen coordinados y revisados visualmente. La copia local está preparada; la de producción requiere publicar estos archivos junto con la app.
 
+
+### Filtros de producto en Segmentos y potencial
+
+En CRM > Clientes, usa **Familia**, **Subfamilia intermedia** y **Categoría final** para acotar la facturación y las líneas sin clasificar. El Excel refleja la selección. Restablece los filtros de producto para consultar la potencialidad anual por cliente y segmento.
 
 ### Segmentos: facturación anual - 02/11/2026
 

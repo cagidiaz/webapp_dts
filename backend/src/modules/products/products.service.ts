@@ -1,3 +1,4 @@
+import { intermediateCategoryWhere } from '../../common/intermediate-category-filter';
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -67,7 +68,7 @@ export class ProductsService {
     if (familyCode || intermediateSubfamilyCode) {
       and.push({ category: {
         family_code: familyCode || undefined,
-        intermediate_subfamily_code: intermediateSubfamilyCode || undefined,
+        ...intermediateCategoryWhere(intermediateSubfamilyCode),
       } });
     }
 

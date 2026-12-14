@@ -44,6 +44,8 @@ La vista **Catálogo de Productos** es el maestro de referencias de dTS Instrume
 
 ---
 
+En **Subfamilia intermedia**, `PRES-GAU` incluye toda la rama de indicadores de presión. Elige `PRES-GAU-SSG` (Presión indicadores acero inox.) o `PRES-GAU-UPG` (Presión indicadores OEM) para acotar la consulta a un grupo. **Categoría final** ofrece las categorías de la rama o del grupo seleccionado. El Excel aplica la misma selección y muestra la ruta del producto.
+
 ## 3. Indicadores Clave de Rendimiento (KPIs) 📈
 
 | KPI | Métrica | Cálculo / Origen | Utilidad de Negocio |

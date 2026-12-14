@@ -38,7 +38,7 @@ La pantalla se distribuye en:
 | **Meses** | Botonera interactiva (1 al 12) | Permite seleccionar meses específicos o acumulados (por defecto YTD hasta el mes en curso). | Evaluar estacionalidades y cumplimiento en periodos cerrados. |
 | **Vendedor** | Selector con búsqueda (`SearchableSelect`) | Filtra qué comercial ha generado las ventas de los productos del PM seleccionado. Dispone de botón "Limpiar" en cabecera. | Permite al PM analizar qué comerciales están vendiendo mejor sus productos o en qué zonas se requiere apoyo técnico. |
 | **Familia** | Selector con búsqueda | Selecciona la raíz de Business Central, por ejemplo `DTSFLOW`. | Selecciona todas las categorías de la familia. |
-| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama, por ejemplo `FLOW-BAS`. Las opciones siguen la familia. | Limita el análisis a esa rama. |
+| **Subfamilia intermedia** | Selector con búsqueda | Selecciona una rama completa o un grupo dentro de ella. Las opciones siguen la familia. | Limita el análisis y el Excel a la selección. |
 | **Categoría final** | Selector múltiple con búsqueda | Selecciona una o varias categorías de artículo, por ejemplo `PF1`. Las opciones siguen la familia y la rama. | Acota ventas, presupuesto, evolución y exportación. |
 | **Código Producto (SKU)** | Input con botón de borrado rápido | Permite buscar o filtrar por un código de artículo específico o referencia de fabricante. Incluye botón directo `X` dentro del campo y botón "Limpiar" en su etiqueta. | Analizar un equipo o consumible concreto en todos los clientes que lo han adquirido. |
 | **Buscador de Cliente** | Input con debounce (400ms) | Búsqueda rápida por nombre o código de cliente sin perder el foco de escritura (`keepPreviousData`). | Localizar un cliente concreto dentro del catálogo del PM. |
@@ -193,3 +193,5 @@ Al igual que en la vista comercial, se implementaron medidas para acelerar las r
 
 
 Los Excel de esta vista incluyen la hoja **Filtros de producto** con los tres niveles seleccionados.
+
+En **Subfamilia intermedia**, `PRES-GAU` incluye toda la rama de indicadores de presión. Elige `PRES-GAU-SSG` (Presión indicadores acero inox.) o `PRES-GAU-UPG` (Presión indicadores OEM) para acotar la consulta a un grupo. **Categoría final** ofrece las categorías de la rama o del grupo seleccionado.

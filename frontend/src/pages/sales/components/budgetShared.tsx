@@ -206,7 +206,7 @@ export function categoryFiltersSheet(family: string, intermediate: string, final
     columns: [{ key: 'level', label: 'Nivel' }, { key: 'selection', label: 'Códigos seleccionados' }],
     rows: [
       { level: 'Familia', selection: family || 'Todas' },
-      { level: 'Subfamilia intermedia', selection: intermediate || 'Todas' },
+      { level: 'Subfamilia intermedia', selection: intermediate.replace(':', '-') || 'Todas' },
       { level: 'Categoría final', selection: finalCategories.join(', ') || 'Todas' },
     ],
   };

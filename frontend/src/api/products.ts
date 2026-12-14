@@ -4,6 +4,8 @@ export interface ProductCategory {
   id: string;
   family_code: string | null;
   intermediate_subfamily_code: string | null;
+  nested_subfamily_code?: string | null;
+  nested_subfamily_name?: string | null;
   intermediate_subfamily_name: string | null;
   subfamily_code: string | null;
   family_name: string | null;

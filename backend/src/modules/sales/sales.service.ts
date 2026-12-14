@@ -1,3 +1,4 @@
+import { intermediateCategoryWhere } from '../../common/intermediate-category-filter';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -110,7 +111,7 @@ export class SalesService {
     const catWhere: any = {};
     if (cleanPm) catWhere.pm_code = cleanPm;
     if (cleanFamily) catWhere.family_code = cleanFamily;
-    if (cleanIntermediate) catWhere.intermediate_subfamily_code = cleanIntermediate;
+    Object.assign(catWhere, intermediateCategoryWhere(cleanIntermediate));
     if (cleanSubfamilies.length === 1) {
       catWhere.subfamily_code = cleanSubfamilies[0];
     } else if (cleanSubfamilies.length > 1) {
