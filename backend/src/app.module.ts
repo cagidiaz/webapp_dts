@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { AppController } from './app.controller';
+import { MaintenanceController } from './maintenance.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -56,7 +57,7 @@ import { DocumentationModule } from './modules/documentation/documentation.modul
     ProspectsModule,
     DocumentationModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, MaintenanceController],
   providers: [AppService],
 })
 export class AppModule {}

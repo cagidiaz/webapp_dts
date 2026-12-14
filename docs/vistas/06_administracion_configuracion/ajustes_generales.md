@@ -20,6 +20,14 @@ Esta configuración determina cómo la aplicación interactúa con el correo ele
 
 ## 3. Características y Funcionalidades Principales
 
+### Modo mantenimiento de PULSE
+
+En `/settings`, solo ADMIN ve el interruptor **Modo mantenimiento** y el enlace **Vista previa**. Activar requiere confirmación por el posible cierre de vistas con cambios sin guardar. Al desactivar, los usuarios recuperan el acceso en la misma pestaña.
+
+ADMIN y DIRECCIÓN conservan sus permisos habituales. Los demás perfiles autenticados ven la escena navideña en las rutas protegidas. La vista estática está en `/mantenimiento/index.html`. Las pestañas visibles consultan el estado cada 15 segundos y al volver al primer plano.
+
+El backend permite consultar el estado a usuarios autenticados y reserva el cambio a ADMIN. El estado se guarda por entorno. Consulta la [guía de operación y validación](../../mantenimiento-pulse.md).
+
 ### 3.1. Selección de Cliente de Outlook Predeterminado
 El usuario puede escoger entre dos modalidades de trabajo mediante selectores visuales:
 1. **Outlook Classic / Escritorio:**

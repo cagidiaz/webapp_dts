@@ -63,6 +63,8 @@ La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE
 ---
 
 ### 6. ⚙️ Administración y Configuración (`06_administracion_configuracion/`)
+
+El [modo mantenimiento de PULSE](06_administracion_configuracion/ajustes_generales.md#modo-mantenimiento-de-pulse) se gestiona desde Ajustes Generales. Solo ADMIN dispone del interruptor.
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
 | [**Administración: Usuarios y Permisos RBAC**](file:///c:/proyectos/webapp_dts/docs/vistas/06_administracion_configuracion/administracion_usuarios_rbac.md) | `/users` | `pages/users/index.tsx`<br>`RoleGuard.tsx` | CRUD de usuarios, gestión de 6 roles del sistema y matriz granular dinámica de permisos por módulo (`role_modules`). |

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
+import { MaintenanceSettings } from './components/MaintenanceSettings';
 import { useUIStore } from '../../store/uiStore';
 import { 
   getExchangeStatus, 
@@ -153,6 +154,8 @@ export const SettingsPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Columna Principal (2 Cols): Microsoft 365 & Preferencia de Outlook */}
         <div className="lg:col-span-2 space-y-8">
+
+          {profile?.roles?.name?.toUpperCase() === 'ADMIN' && <MaintenanceSettings />}
 
           {/* TARJETA 1: Preferencia de Cliente de Outlook */}
           <section className="bg-white dark:bg-surface-card-dark rounded-2xl border border-gray-100 dark:border-gray-800 p-6 shadow-sm space-y-5">

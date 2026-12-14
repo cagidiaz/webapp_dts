@@ -32,6 +32,7 @@
    - [5.3 Gráficos de Ratios y Simulador Financiero](#53-gráficos-de-ratios-y-simulador-financiero)
 6. [Configuración, Seguridad y Control de Acceso (RBAC)](#6-configuración-seguridad-y-control-de-acceso-rbac)
    - [6.1 Ajustes Generales y Preferencias de Outlook](#61-ajustes-generales-y-preferencias-de-outlook)
+   - [Modo mantenimiento de PULSE](#modo-mantenimiento-de-pulse)
    - [6.2 Generador de Presupuestos de Ventas (Plantillas Excel)](#62-generador-de-presupuestos-de-ventas-plantillas-excel)
    - [6.3 Gestión de Usuarios y Roles](#63-gestión-de-usuarios-y-roles)
    - [6.4 Inmutabilidad y Seguridad de Datos](#64-inmutabilidad-y-seguridad-de-datos)
@@ -458,6 +459,14 @@ Ubicado en `/finance/ratios-charts` y `/finance/simulations`.
   * **Instalación de Classic**: En `/outlook-classic`, descarga el ZIP, extráelo completo y ejecuta `Instalar_Outlook_dTS.bat` sin administrador. Ajustes descarga este mismo paquete actual y permite acceder a la vinculación; el configurador antiguo ya no está disponible. La distribución interna no exige certificado; Windows puede mostrar un aviso de editor desconocido.
   * **Memorización persistente en el navegador local (`localStorage`)**: El ajuste se recuerda de forma global para toda la WebApp y aplica tanto a la redacción como a la apertura de correos existentes en la ficha de contactos y el timeline del CRM.
   * Botón de prueba inmediata para validar la apertura de Outlook.
+
+#### Modo mantenimiento de PULSE
+
+1. Con una cuenta ADMIN, abre **Configuración → Ajustes Generales → Modo mantenimiento**. Usa **Vista previa** para abrir la escena navideña sin activar el aviso.
+2. Avisa a los usuarios para que guarden su trabajo. Enciende el interruptor y confirma que quieres activar el mantenimiento.
+3. Al terminar, vuelve a Ajustes Generales y apaga el interruptor.
+
+Durante el mantenimiento, ADMIN y DIRECCIÓN pueden seguir trabajando con sus permisos habituales. Los demás usuarios ven la página navideña después de iniciar sesión. Al desactivarlo, una pestaña en primer plano recupera el acceso en torno a 15 segundos, sin recargar.
 
 ### 6.2 Generador de Presupuestos de Ventas (Plantillas Excel) (`/settings/budget-generator`)
 *(Acceso configurable dinámicamente mediante la matriz de permisos de rol `role_modules` desde Gestión de Usuarios)*
