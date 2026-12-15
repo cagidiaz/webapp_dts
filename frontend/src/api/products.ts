@@ -61,6 +61,7 @@ export const getAllProducts = async (params: {
   familyCode?: string;
   intermediateSubfamilyCode?: string;
   subfamilyCode?: string;
+  pmCode?: string;
   vendor?: string;
   withStock?: boolean;
   isBlocked?: boolean;

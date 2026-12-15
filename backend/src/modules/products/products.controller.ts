@@ -18,6 +18,7 @@ export class ProductsController {
   @ApiQuery({ name: 'family', required: false, type: String, description: 'Código final (compatibilidad)' })
   @ApiQuery({ name: 'familyCode', required: false, type: String })
   @ApiQuery({ name: 'intermediateSubfamilyCode', required: false, type: String })
+  @ApiQuery({ name: 'pmCode', required: false, type: String })
   @ApiQuery({ name: 'subfamilyCode', required: false, type: String })
   @ApiQuery({ name: 'vendor', required: false, type: String })
   @ApiQuery({ name: 'withStock', required: false, type: Boolean })
@@ -31,6 +32,7 @@ export class ProductsController {
     @Query('family') family?: string,
     @Query('familyCode') familyCode?: string,
     @Query('intermediateSubfamilyCode') intermediateSubfamilyCode?: string,
+    @Query('pmCode') pmCode?: string,
     @Query('subfamilyCode') subfamilyCode?: string,
     @Query('vendor') vendor?: string,
     @Query('withStock') withStock?: string,
@@ -46,6 +48,7 @@ export class ProductsController {
       familyCode,
       intermediateSubfamilyCode,
       subfamilyCode,
+      pmCode,
       vendor, 
       withStock: withStock === 'true',
       isBlocked: isBlocked === 'true' ? true : isBlocked === 'false' ? false : undefined,

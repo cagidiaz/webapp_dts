@@ -18,6 +18,7 @@ export class ProductsService {
     familyCode?: string;
     intermediateSubfamilyCode?: string;
     subfamilyCode?: string;
+    pmCode?: string;
     vendor?: string;
     withStock?: boolean;
     isBlocked?: boolean;
@@ -32,6 +33,7 @@ export class ProductsService {
       familyCode,
       intermediateSubfamilyCode,
       subfamilyCode,
+      pmCode,
       vendor, 
       withStock, 
       isBlocked, 
@@ -65,9 +67,10 @@ export class ProductsService {
 
     const finalCategories = subfamilyCode?.split(',').map(code => code.trim()).filter(Boolean);
     if (finalCategories?.length) and.push({ subfamily_code: { in: finalCategories } });
-    if (familyCode || intermediateSubfamilyCode) {
+    if (familyCode || intermediateSubfamilyCode || pmCode) {
       and.push({ category: {
         family_code: familyCode || undefined,
+        pm_code: pmCode || undefined,
         ...intermediateCategoryWhere(intermediateSubfamilyCode),
       } });
     }
