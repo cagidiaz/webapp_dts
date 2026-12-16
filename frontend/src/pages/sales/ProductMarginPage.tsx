@@ -101,15 +101,35 @@ const zeroSalesInfo = {
   formulas: 'Suma del coste real con signo de las líneas con venta neta cero',
 };
 
+const zeroSalesReasons = {
+  sample: 'Muestra',
+  replacement: 'Reposición',
+  possibleBundle: 'Posible inclusión en otra línea',
+  unknown: 'Sin clasificar',
+} as const;
+
+function getZeroSalesReason(doc: ZeroSalesDocument): keyof typeof zeroSalesReasons {
+  const reference = (doc.externalReference ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const sample = /\bmuestras?\b/.test(reference);
+  const replacement = /\b(?:reposicion(?:es)?|reposicio|garantias?)\b/.test(reference);
+  if (sample && replacement) return 'unknown';
+  if (sample) return 'sample';
+  if (replacement) return 'replacement';
+  return doc.hasBilledProductLines ? 'possibleBundle' : 'unknown';
+}
+
 function ZeroSalesDialog({ documents, onClose }: { documents: ZeroSalesDocument[]; onClose: () => void }) {
   const [search, setSearch] = useState('');
   const [onlyCost, setOnlyCost] = useState(false);
+  const [reasonFilter, setReasonFilter] = useState('');
   const term = search.trim().toLowerCase();
   const visible = documents.flatMap(doc => {
+    const reason = getZeroSalesReason(doc);
+    if (reasonFilter && reason !== reasonFilter) return [];
     const matches = [doc.documentNo, doc.customerName, doc.externalReference].some(value => value?.toLowerCase().includes(term));
     const items = doc.items.filter(item => (!onlyCost || item.cost !== 0) &&
       (matches || [item.productCode, item.productName].some(value => value.toLowerCase().includes(term))));
-    return items.length ? [{ ...doc, items }] : [];
+    return items.length ? [{ ...doc, items, reason }] : [];
   });
   const items = visible.flatMap(doc => doc.items);
   const cost = items.reduce((sum, item) => sum + Math.round(item.cost * 100), 0) / 100;
@@ -125,6 +145,10 @@ function ZeroSalesDialog({ documents, onClose }: { documents: ZeroSalesDocument[
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 Solo se muestran las líneas con neto cero. Pulsa el número para abrir la factura o el abono completo.
               </p>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                La referencia identifica muestras y reposiciones. Si se cobran otros productos en la misma factura,
+                la posible inclusión requiere confirmación en el pedido o la oferta.
+              </p>
             </div>
             <button type="button" aria-label="Cerrar detalle" className="rounded p-1 text-gray-500 hover:text-dts-secondary" onClick={onClose}><X size={18} /></button>
           </div>
@@ -132,6 +156,14 @@ function ZeroSalesDialog({ documents, onClose }: { documents: ZeroSalesDocument[
             <input type="search" aria-label="Buscar en ventas a precio cero" placeholder="Documento, cliente, referencia o producto…"
               className="w-full max-w-sm rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-dts-primary-dark"
               value={search} onChange={event => setSearch(event.target.value)} />
+            <label className="flex items-center gap-2">
+              Motivo
+              <select className="rounded-md border border-gray-200 px-2 py-2 dark:border-gray-700 dark:bg-dts-primary-dark"
+                value={reasonFilter} onChange={event => setReasonFilter(event.target.value)}>
+                <option value="">Todos</option>
+                {Object.entries(zeroSalesReasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={onlyCost}
               onChange={event => setOnlyCost(event.target.checked)} />Solo líneas con coste distinto de cero</label>
           </div>
@@ -139,7 +171,7 @@ function ZeroSalesDialog({ documents, onClose }: { documents: ZeroSalesDocument[
             <table className="w-full border-separate border-spacing-0 text-left" aria-label="Facturas y abonos con venta neta cero">
               <thead className={headClass}>
                 <tr>
-                  {['Documento', 'Cliente / referencia', 'Producto / línea'].map(label => <th scope="col" className={cellClass} key={label}>{label}</th>)}
+                  {['Documento', 'Cliente / referencia / motivo', 'Producto / línea'].map(label => <th scope="col" className={cellClass} key={label}>{label}</th>)}
                   {['Cantidad', 'Coste real', 'Efecto en beneficio'].map(label => <th scope="col" className={numericClass} key={label}>{label}</th>)}
                 </tr>
               </thead>
@@ -157,6 +189,9 @@ function ZeroSalesDialog({ documents, onClose }: { documents: ZeroSalesDocument[
                       <td rowSpan={doc.items.length} className="min-w-40 px-3 py-2 align-top font-semibold">
                         {doc.customerName}
                         <span className="block text-[10px] font-normal text-gray-500 dark:text-gray-400">{doc.externalReference}</span>
+                        <span className="mt-1 inline-block rounded bg-dts-secondary/10 px-2 py-0.5 text-[10px] text-dts-primary dark:text-dts-secondary">
+                          {zeroSalesReasons[doc.reason]}
+                        </span>
                       </td>
                     </>}
                     <td className="min-w-48 px-3 py-2">{item.productName}<span className={codeClass}>{item.productCode} · {item.lineNo}</span></td>

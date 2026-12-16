@@ -44,6 +44,7 @@ export interface ZeroSalesDocument {
   documentType: string | null;
   customerName: string;
   externalReference: string | null;
+  hasBilledProductLines: boolean;
   cost: number;
   items: Array<Pick<MarginLine, 'id' | 'lineNo' | 'productCode' | 'productName' | 'quantity' | 'unitOfMeasure'> & { cost: number }>;
 }

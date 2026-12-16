@@ -227,8 +227,18 @@ export class ProductMarginService {
       )
       SELECT jsonb_build_object(
         'summary', (SELECT to_jsonb(summary) FROM summary),
-        'zeroDocuments', coalesce((SELECT jsonb_agg(z ORDER BY abs(z.cost) DESC, z."documentNo")
-          FROM zero_documents z), '[]'::jsonb),
+        'zeroDocuments', coalesce((
+          SELECT jsonb_agg(to_jsonb(z) || jsonb_build_object('hasBilledProductLines', EXISTS (
+            SELECT 1
+            FROM public.sales_document_lines billed
+            JOIN public.sales_product_margin_values value
+              ON value.document_no = billed.document_no AND value.document_line_no = billed.line_no
+              AND value.item_no = billed.product_no AND value.document_type = 'Sales Invoice'
+            WHERE billed.document_no = z."documentNo"
+              AND lower(billed.type) = 'item' AND billed.quantity > 0 AND value.net_amount_lcy > 0
+          )) ORDER BY abs(z.cost) DESC, z."documentNo")
+          FROM zero_documents z
+        ), '[]'::jsonb),
         'rankings', coalesce((SELECT jsonb_agg(groups ORDER BY dimension, ${order}, code)
           FROM groups), '[]'::jsonb),
         'lines', coalesce((SELECT jsonb_agg(detail ORDER BY "postingDate" DESC, "documentNo", "lineNo", id)
