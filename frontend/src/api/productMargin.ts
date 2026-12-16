@@ -58,7 +58,7 @@ export interface ProductMarginDashboard {
     zeroActivity: number;
     zeroSalesCost: number;
     zeroSalesLines: number;
-  };
+  } | null;
   zeroDocuments: ZeroSalesDocument[];
   rankings: MarginGroup[];
   lines: MarginLine[];
@@ -82,6 +82,8 @@ export interface ProductMarginParams {
 }
 
 export async function getProductMarginDashboard(params: ProductMarginParams, signal?: AbortSignal) {
-  const { data } = await apiClient.get<ProductMarginDashboard>('/sales-documents/product-margin/dashboard', { params, signal });
+  const { data } = await apiClient.get<ProductMarginDashboard>('/sales-documents/product-margin/dashboard', {
+    params, signal, timeout: params.page > 1 ? 12000 : undefined,
+  });
   return data;
 }

@@ -223,7 +223,7 @@ function groupPath(row?: MarginGroup) {
 }
 
 function RankingTable({ dimension, rows, summary, onSelect }: {
-  summary: ProductMarginDashboard['summary'];
+  summary: NonNullable<ProductMarginDashboard['summary']>;
   dimension: typeof dimensions[number];
   rows: MarginGroup[];
   onSelect: (group: MarginGroup) => void;
@@ -389,11 +389,12 @@ export function ProductMarginPage() {
     queryKey: ['productMargin', 'zeroSales', dimensions.map(item => item.key), params],
     initialPageParam: 1,
     queryFn: ({ signal, pageParam }) => getProductMarginDashboard({ ...params, page: pageParam }, signal),
-    getNextPageParam: (last, _, page) =>
-      last.lines.length && page * last.pageSize < last.summary.totalLines ? page + 1 : undefined,
+    getNextPageParam: (last, pages, page) =>
+      last.lines.length && page * last.pageSize < (pages[0]?.summary?.totalLines ?? 0) ? page + 1 : undefined,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
-    retry: (count, error) => count < 2 && !(isAxiosError(error) && error.response?.status === 403),
+    retry: (count, error) => count < 2 &&
+      !(isAxiosError(error) && (error.response?.status === 403 || error.code === 'ECONNABORTED')),
   });
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, isPlaceholderData } = query;
   const data = query.data?.pages[0];
@@ -504,7 +505,7 @@ export function ProductMarginPage() {
         ))}
         <KPICard title={zeroSalesInfo.title} icon={Receipt} infoProps={zeroSalesInfo}
           type="currency" decimalPlaces={2} value={summary?.zeroSalesCost ?? null}
-          subtext={data?.zeroDocuments && `${data.zeroDocuments.length} documentos · ${data.summary.zeroSalesLines} líneas · Ver detalle`}
+          subtext={data?.zeroDocuments && summary ? `${data.zeroDocuments.length} documentos · ${summary.zeroSalesLines} líneas · Ver detalle` : undefined}
           isLoading={query.isPending} isFetching={isFetching && !query.isFetchingNextPage}
           onOpenDetail={data?.zeroDocuments && !isPlaceholderData ? () => setShowZeroSales(true) : undefined} />
       </section>
@@ -564,8 +565,9 @@ export function ProductMarginPage() {
           <TabPanel>
             <div ref={detailRef} className="@container custom-scrollbar max-h-[65vh] overflow-auto"
               onScroll={({ currentTarget: el }) => {
+                const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
                 if (hasNextPage && !isFetching && !isPlaceholderData && !isFetchNextPageError &&
-                    el.scrollHeight - el.scrollTop - el.clientHeight < 240) {
+                    remaining <= el.clientHeight * 2) {
                   void fetchNextPage({ cancelRefetch: false });
                 }
               }}>

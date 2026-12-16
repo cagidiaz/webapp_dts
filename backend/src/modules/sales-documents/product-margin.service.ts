@@ -146,7 +146,7 @@ export class ProductMarginService {
       : Prisma.sql`"profit" DESC NULLS LAST, "marginPct" DESC NULLS LAST`;
 
     const [result] = await this.prisma.$queryRaw<{ dashboard: Prisma.JsonObject }[]>(Prisma.sql`
-      WITH source AS (
+      WITH candidates AS (
         SELECT l.id, d.document_no AS "documentNo", l.line_no AS "lineNo",
           d.posting_date AS "postingDate", d.document_type AS "documentType",
           d.external_doc_no AS "externalReference",
@@ -162,9 +162,7 @@ export class ProductMarginService {
             coalesce(nullif(btrim(pc.subfamily_name), ''), ${subfamily})) AS "categoryName",
           CASE WHEN ${familyCode} = '' THEN 'Sin familia' ELSE nullif(btrim(pc.family_name), '') END AS "familyName",
           l.product_no AS "productCode", coalesce(p.description, l.product_no) AS "productName",
-          l.unit_of_measure_code AS "unitOfMeasure", l.quantity,
-          v.discount_amount_lcy AS discount, v.net_amount_lcy AS "netAmount",
-          v.actual_cost_amount_lcy AS "costAmount", polarity.sign
+          l.unit_of_measure_code AS "unitOfMeasure", l.quantity, polarity.sign
         FROM public.sales_documents d
         JOIN public.sales_document_lines l ON l.document_no = d.document_no
         CROSS JOIN LATERAL (VALUES (
@@ -172,15 +170,26 @@ export class ProductMarginService {
             OR upper(d.document_no) LIKE 'AB%' OR upper(d.document_no) LIKE 'AAV%'
             THEN -1 ELSE 1 END
         )) polarity(sign)
-        LEFT JOIN public.sales_product_margin_values v
-          ON v.document_no = d.document_no AND v.document_line_no = l.line_no AND v.item_no = l.product_no
-          AND v.document_type = CASE WHEN polarity.sign = -1 THEN 'Sales Credit Memo' ELSE 'Sales Invoice' END
         LEFT JOIN public.customers c ON c.client_id = d.customer_no
         LEFT JOIN public.products p ON p.item_no = l.product_no
         LEFT JOIN public.product_categories pc ON pc.subfamily_code = p.subfamily_code
         LEFT JOIN public.sales_reps s ON s.code = nullif(btrim(pc.pm_code), '')
         LEFT JOIN public.sales_reps rep ON rep.code = nullif(${sellerCode}, '')
         WHERE ${Prisma.join(conditions, ' AND ')}
+        ORDER BY d.posting_date DESC, d.document_no, l.line_no, l.id
+        LIMIT ${page === 1 ? null : pageSize}::int OFFSET ${(page - 1) * pageSize}
+      ), source AS (
+        SELECT candidates.*, v.discount_amount_lcy AS discount, v.net_amount_lcy AS "netAmount",
+          v.actual_cost_amount_lcy AS "costAmount"
+        FROM candidates
+        LEFT JOIN LATERAL (
+          SELECT discount_amount_lcy, net_amount_lcy, actual_cost_amount_lcy
+          FROM public.sales_product_margin_values
+          WHERE document_no = candidates."documentNo" AND document_line_no = candidates."lineNo"
+            AND item_no = candidates."productCode"
+            AND document_type = CASE WHEN candidates.sign = -1 THEN 'Sales Credit Memo' ELSE 'Sales Invoice' END
+          LIMIT 1
+        ) v ON true
       ), lines AS (
         SELECT id, "documentNo", "lineNo", "postingDate", "documentType", "externalReference",
           "customerCode", "customerName", "sellerCode", "sellerName", "productManagerCode", "productManagerName", "productCode",
@@ -205,6 +214,7 @@ export class ProductMarginService {
           sum(profit) FILTER (WHERE included) AS profit,
           100 * sum(profit) FILTER (WHERE included) / nullif(sum(sales) FILTER (WHERE included), 0) AS "marginPct"
         FROM lines
+        HAVING ${page === 1}
       ), zero_documents AS (
         SELECT "documentNo", "postingDate", "documentType", "customerName", "externalReference",
           sum(cost) AS cost,
@@ -234,7 +244,7 @@ export class ProductMarginService {
       ), detail AS (
         SELECT * FROM lines
         ORDER BY "postingDate" DESC, "documentNo", "lineNo", id
-        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+        LIMIT ${pageSize}
       )
       SELECT jsonb_build_object(
         'summary', (SELECT to_jsonb(summary) FROM summary),
@@ -256,7 +266,7 @@ export class ProductMarginService {
           FROM detail), '[]'::jsonb),
         'years', coalesce((SELECT jsonb_agg(year ORDER BY year DESC) FROM (
           SELECT DISTINCT extract(year FROM posting_date)::int AS year
-          FROM public.sales_documents WHERE posting_date IS NOT NULL
+          FROM public.sales_documents WHERE posting_date IS NOT NULL AND ${page === 1}
         ) available_years), '[]'::jsonb),
         'pageSize', ${pageSize}::int
       ) AS dashboard
