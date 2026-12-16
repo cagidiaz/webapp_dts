@@ -27,6 +27,11 @@ export class ProductMarginFilters {
   @IsOptional()
   @IsString()
   @MaxLength(50)
+  seller?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
   family?: string;
 
   @IsOptional()
@@ -111,6 +116,8 @@ export class ProductMarginService {
     if (filters.productManager !== undefined) {
       conditions.push(Prisma.sql`coalesce(nullif(btrim(pc.pm_code), ''), '') = ${filters.productManager}`);
     }
+    const sellerCode = Prisma.sql`coalesce(btrim(c.salesperson_code), '')`;
+    if (filters.seller !== undefined) conditions.push(Prisma.sql`${sellerCode} = ${filters.seller}`);
     const familyCode = Prisma.sql`coalesce(btrim(pc.family_code), '')`;
     const intermediate = Prisma.sql`coalesce(btrim(pc.intermediate_subfamily_code), '')`;
     const subfamily = Prisma.sql`coalesce(btrim(p.subfamily_code), '')`;
@@ -144,6 +151,8 @@ export class ProductMarginService {
           d.posting_date AS "postingDate", d.document_type AS "documentType",
           d.external_doc_no AS "externalReference",
           d.customer_no AS "customerCode", coalesce(c.name, d.customer_no) AS "customerName",
+          ${sellerCode} AS "sellerCode",
+          coalesce(rep.name, nullif(${sellerCode}, ''), 'Sin vendedor asignado') AS "sellerName",
           coalesce(nullif(btrim(pc.pm_code), ''), '') AS "productManagerCode",
           coalesce(s.name, nullif(btrim(pc.pm_code), ''), 'Sin responsable asignado') AS "productManagerName",
           ${familyCode} AS "familyCode",
@@ -170,10 +179,11 @@ export class ProductMarginService {
         LEFT JOIN public.products p ON p.item_no = l.product_no
         LEFT JOIN public.product_categories pc ON pc.subfamily_code = p.subfamily_code
         LEFT JOIN public.sales_reps s ON s.code = nullif(btrim(pc.pm_code), '')
+        LEFT JOIN public.sales_reps rep ON rep.code = nullif(${sellerCode}, '')
         WHERE ${Prisma.join(conditions, ' AND ')}
       ), lines AS (
         SELECT id, "documentNo", "lineNo", "postingDate", "documentType", "externalReference",
-          "customerCode", "customerName", "productManagerCode", "productManagerName", "productCode",
+          "customerCode", "customerName", "sellerCode", "sellerName", "productManagerCode", "productManagerName", "productCode",
           "productName", "familyCode", "familyName", "unitOfMeasure", quantity * sign AS quantity, discount,
           "branchCode", "branchName", "categoryCode", "categoryName",
           "costAmount" / nullif(quantity * sign, 0) AS "actualUnitCost",
@@ -212,6 +222,7 @@ export class ProductMarginService {
         FROM lines
         CROSS JOIN LATERAL (VALUES
           ('productManager', "productManagerCode", "productManagerName", NULL),
+          ('seller', "sellerCode", "sellerName", NULL),
           ('family', "familyCode", "familyName", NULL),
           ('family', "branchCode", CASE WHEN "branchCode" = '' THEN 'Sin subfamilia' ELSE "branchName" END, ARRAY["familyCode"]),
           ('family', "categoryCode", CASE WHEN "categoryCode" = '' THEN 'Sin categoría' ELSE "categoryName" END, ARRAY["familyCode", "branchCode"]),

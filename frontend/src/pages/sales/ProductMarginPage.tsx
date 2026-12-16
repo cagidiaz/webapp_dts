@@ -73,6 +73,7 @@ const metrics = [
 
 const dimensions: { key: MarginDimension; icon: typeof Users; label: string; source: string }[] = [
   { key: 'productManager', icon: UserRound, label: 'Responsable de producto', source: 'Asignación actual del catálogo · products.subfamily_code → product_categories.pm_code' },
+  { key: 'seller', icon: Users, label: 'Vendedor', source: 'Vendedor asignado actualmente al cliente · customers.salesperson_code' },
   { key: 'family', icon: Layers, label: 'Familia de producto', source: 'Catálogo actual · products.subfamily_code → product_categories.family_code → intermediate_subfamily_code → subfamily_code' },
   { key: 'customer', icon: Users, label: 'Cliente', source: 'Cliente del documento registrado · sales_documents.customer_no' },
   { key: 'product', icon: Package, label: 'Producto', source: 'Código de artículo de la línea · sales_document_lines.product_no' },
@@ -379,6 +380,7 @@ export function ProductMarginPage() {
   const params = {
     year, month, ranking, search,
     productManager: selection.productManager?.code,
+    seller: selection.seller?.code,
     family, intermediate, subfamily,
     customer: selection.customer?.code,
     product: selection.product?.code,

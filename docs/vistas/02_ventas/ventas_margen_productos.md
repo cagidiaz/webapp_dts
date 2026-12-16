@@ -1,10 +1,12 @@
 # Ventas · Margen de productos
 
-La vista `/sales/product-margin` usa las fechas de contabilización de Business Central desde 2024. Presenta ventas netas, coste, beneficio y margen. Las pestañas permiten analizar las líneas incluidas por responsable de producto, familia, cliente o producto. Al pulsar un nombre se añade un filtro que se conserva al cambiar de pestaña. El enlace del documento abre su desglose en el Histórico de Facturación. Los iconos de información explican las fórmulas, los campos de origen y las exclusiones.
+La vista `/sales/product-margin` usa las fechas de contabilización de Business Central desde 2024. Presenta ventas netas, coste, beneficio y margen. Las pestañas permiten analizar las líneas incluidas por responsable de producto, vendedor, familia, cliente o producto. Al pulsar un nombre se añade un filtro que se conserva al cambiar de pestaña. El enlace del documento abre su desglose en el Histórico de Facturación. Los iconos de información explican las fórmulas, los campos de origen y las exclusiones.
 
 La familia principal se obtiene del catálogo actual mediante `products.subfamily_code` y `product_categories.subfamily_code`. Cada `family_code` reúne todas sus subfamilias. Se muestra `family_name` o el código cuando falta el nombre. «Sin familia» agrupa las líneas sin código y se filtra con `family=`. La primera página de la API devuelve todos los grupos ordenados por beneficio o margen ponderado. Las páginas siguientes solo amplían el detalle.
 
-La quinta pestaña, «Líneas de venta», conserva los filtros de los cuatro desgloses y carga lotes de 50 al desplazarse. La columna «Product Man.» muestra el código y ofrece el nombre al pasar el cursor. La fila inferior permanece fija y muestra los totales de todas las líneas válidas del filtro junto al recuento de líneas cargadas. En espacios de menos de 900 píxeles de ancho, cada línea se organiza en varias filas con etiquetas.
+La pestaña «Líneas de venta» conserva los filtros de los cinco desgloses y carga lotes de 50 al desplazarse. La columna «Product Man.» muestra el código y ofrece el nombre al pasar el cursor. La fila inferior permanece fija y muestra los totales de todas las líneas válidas del filtro junto al recuento de líneas cargadas. En espacios de menos de 900 píxeles de ancho, cada línea se organiza en varias filas con etiquetas.
+
+El desglose por vendedor usa el comercial asignado actualmente al cliente en `customers.salesperson_code`, como en Facturación. Las líneas sin asignación se agrupan como «Sin vendedor asignado».
 
 ## Cálculo
 

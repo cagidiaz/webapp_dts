@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 
-export type MarginDimension = 'productManager' | 'family' | 'customer' | 'product';
+export type MarginDimension = 'productManager' | 'seller' | 'family' | 'customer' | 'product';
 export type MarginRanking = 'profit' | 'margin';
 
 interface MarginAmounts {
@@ -71,6 +71,7 @@ export interface ProductMarginParams {
   month: number;
   page: number;
   productManager?: string;
+  seller?: string;
   family?: string;
   intermediate?: string;
   subfamily?: string;
