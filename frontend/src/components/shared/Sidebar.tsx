@@ -72,6 +72,7 @@ const navItems: NavItem[] = [
       { name: 'Ppto. x Product Mgr.', path: '/sales/product-budgets' },
       { name: 'Ofertas', path: '/sales/quotes' },
       { name: 'Histórico de Facturación', path: '/sales/invoices' },
+      { name: 'Margen de productos', path: '/sales/product-margin' },
       { name: 'Movimientos Valor', path: '/sales/value-entries', roles: ['ADMIN', 'DIRECCION'] },
     ]
   },

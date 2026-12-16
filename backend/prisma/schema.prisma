@@ -461,6 +461,10 @@ model value_entries {
   entry_no           BigInt     @unique(map: "unique_entry_no_value_entries")
   source_description String?
   source_order_no    String?    @db.VarChar
+  document_line_no   Int?
+  item_ledger_entry_no BigInt?
+  is_adjustment      Boolean?
+  discount_amount    Decimal?   @db.Decimal
   calendar           calendar   @relation(fields: [reg_date], references: [date], onDelete: NoAction)
 
   @@index([reg_date], map: "idx_value_reg_date")
@@ -763,6 +767,7 @@ model sales_documents {
 
   @@index([customer_no], map: "idx_sales_documents_customer")
   @@index([document_date], map: "idx_sales_documents_date")
+  @@index([posting_date], map: "idx_sales_documents_posting_date")
   @@schema("public")
 }
 

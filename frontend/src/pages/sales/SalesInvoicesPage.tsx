@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { getBillingHistoryDashboard, getAllSalesDocuments } from '../../api/salesDocuments';
 import { formatCurrency } from '../../api/formatters';
 import { 
@@ -30,25 +31,28 @@ const MONTH_NAMES = [
 
 export const SalesInvoicesPage: React.FC = () => {
   const { setPageInfo } = useUIStore();
+  const [searchParams] = useSearchParams();
+  const linkedDocument = searchParams.get('document') ?? '';
+  const linkedPeriod = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(searchParams.get('date') ?? '');
   const [showCharts, setShowCharts] = useState(true);
   const [viewType, setViewType] = useState<'detail' | 'comparison'>('detail');
   const [showExportModal, setShowExportModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Global filters state (affecting both graphs and detailed table)
-  const [selectedYears, setSelectedYears] = useState<number[]>([new Date().getFullYear()]);
+  const [selectedYears, setSelectedYears] = useState<number[]>(() => [linkedPeriod ? Number(linkedPeriod[1]) : new Date().getFullYear()]);
   const [selectedMonths, setSelectedMonths] = useState<number[]>(
-    Array.from({ length: new Date().getMonth() + 1 }, (_, i) => i + 1)
+    () => linkedPeriod ? [Number(linkedPeriod[2])] : Array.from({ length: new Date().getMonth() + 1 }, (_, i) => i + 1)
   );
 
   // Detailed list state
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchTerm, setSearchTerm] = useState(linkedDocument);
+  const [debouncedSearch, setDebouncedSearch] = useState(linkedDocument);
   const [docTypeFilter, setDocTypeFilter] = useState('');
   const [docCategoryFilter, setDocCategoryFilter] = useState('');
   const [sortBy, setSortBy] = useState<string>('posting_date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [expandedDocNos, setExpandedDocNos] = useState<Record<string, boolean>>({});
+  const [expandedDocNos, setExpandedDocNos] = useState<Record<string, boolean>>(() => linkedDocument ? { [linkedDocument]: true } : {});
   const pageSize = 50;
 
   // Comparison view sort state

@@ -1,14 +1,18 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { SalesDocumentsService } from './sales-documents.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
+import { ProductMarginFilters, ProductMarginService } from './product-margin.service';
 
 @ApiTags('sales-documents')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('sales-documents')
 export class SalesDocumentsController {
-  constructor(private readonly salesDocumentsService: SalesDocumentsService) {}
+  constructor(
+    private readonly salesDocumentsService: SalesDocumentsService,
+    private readonly productMarginService: ProductMarginService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Obtener todo el histórico de documentos de venta' })
@@ -43,6 +47,15 @@ export class SalesDocumentsController {
   @ApiOperation({ summary: 'Obtener datos del dashboard histórico de facturación' })
   async getBillingHistoryDashboard() {
     return this.salesDocumentsService.getBillingHistoryDashboard();
+  }
+
+  @Get('product-margin/dashboard')
+  @ApiOperation({ summary: 'Consultar el margen bruto de venta de productos' })
+  async getProductMarginDashboard(
+    @Req() request: { user: { id: string } },
+    @Query() filters: ProductMarginFilters,
+  ) {
+    return this.productMarginService.getDashboard(request.user.id, filters);
   }
 
   @Get(':id')

@@ -14,6 +14,7 @@ import {
   SimulationsPage
 } from './pages/finance';
 import { CustomersPage, ProductsPage, SalesBudgetPage, SalesOrdersPage, ProductBudgetPage, ValueEntriesPage, SalesInvoicesPage, QuotesPage } from './pages/sales';
+import { ProductMarginPage } from './pages/sales/ProductMarginPage';
 import { CrmPage } from './pages/crm';
 import { CrmPermissionGuard } from './components/CrmPermissionGuard';
 import { VendorsPage, PurchaseOrdersPage } from './pages/purchases';
@@ -172,6 +173,7 @@ const App: React.FC<{ onStartupReady?: () => void }> = ({ onStartupReady }) => {
                 <Route path="budgets" element={<SalesBudgetPage />} />
                 <Route path="product-budgets" element={<ProductBudgetPage />} />
                 <Route path="invoices" element={<SalesInvoicesPage />} />
+                <Route path="product-margin" element={<ProductMarginPage />} />
                 <Route path="quotes" element={<QuotesPage />} />
                 <Route path="value-entries" element={<RoleGuard allowedRoles={['ADMIN', 'DIRECCION']}><ValueEntriesPage /></RoleGuard>} />
               </Route>

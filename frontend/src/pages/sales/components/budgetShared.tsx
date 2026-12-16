@@ -38,7 +38,7 @@ export interface InfoBreakdownItem {
 
 export interface KPICardProps {
   title: string;
-  value: number;
+  value: number | null;
   type?: 'currency' | 'percentage' | 'number';
   icon: any;
   isLoading?: boolean;
@@ -56,19 +56,24 @@ export interface KPICardProps {
   accountValue?: number;
   infoText?: string;
   subtext?: string;
+  onOpenDetail?: () => void;
 }
 
 export const KPICard: React.FC<KPICardProps> = ({ 
   title, value, type = 'number', icon: Icon, isLoading, isFetching, status, 
-  decimalPlaces = 0, infoProps, accountValue, infoText, subtext 
+  decimalPlaces = 0, infoProps, accountValue, infoText, subtext, onOpenDetail
 }) => {
   if (isLoading) return <div className="bg-white dark:bg-surface-card-dark p-6 rounded-xl border border-gray-100 dark:border-gray-800 h-28 animate-pulse" />;
   
   const colorClass = status === 'success' ? 'text-emerald-500' : status === 'danger' ? 'text-red-500' : 'text-dts-primary dark:text-white';
-  const formattedValue = formatKpiValue(value, type, decimalPlaces);
+  const formattedValue = value === null ? '—' : formatKpiValue(value, type, decimalPlaces);
 
   return (
-    <div className={`bg-white dark:bg-surface-card-dark p-5 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm transition-all hover:shadow-card-hover group flex flex-col justify-between ${isFetching ? 'opacity-70' : ''}`}>
+    <div className={`bg-white dark:bg-surface-card-dark p-5 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm transition-all hover:shadow-card-hover group flex flex-col justify-between ${isFetching ? 'opacity-70' : ''} ${onOpenDetail ? 'relative hover:border-dts-secondary' : ''}`}>
+      {onOpenDetail && (
+        <button type="button" className="absolute inset-0 rounded-xl cursor-pointer focus-visible:outline-dts-secondary"
+          aria-label={`Ver detalle de ${title.toLowerCase()}`} aria-haspopup="dialog" onClick={onOpenDetail} />
+      )}
       <div>
         <div className="flex justify-between items-start mb-2">
           <div className="flex items-center gap-1.5">
@@ -82,7 +87,7 @@ export const KPICard: React.FC<KPICardProps> = ({
                 source={infoProps.source}
                 breakdown={infoProps.breakdown}
                 iconSize={12}
-                className="text-gray-300 group-hover:text-dts-secondary transition-colors"
+                className={`text-gray-300 group-hover:text-dts-secondary transition-colors ${onOpenDetail ? 'relative z-10' : ''}`}
               />
             )}
           </div>
