@@ -7,6 +7,7 @@ import { formatCurrency } from '../../api/formatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
+import './corporate-dashboard.css';
 
 type CorporateSummary = {
   year: number;
@@ -33,16 +34,16 @@ type CardProps = {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-dts-primary-dark/30">
+    <section className="corporate-kpi min-w-0 p-5">
       <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
+        <span className="corporate-kpi__icon shrink-0 rounded-xl p-2.5 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <h2 className="text-sm font-semibold text-dts-primary dark:text-gray-100">{title}</h2>
-        <InfoPopover title={title} className="ml-auto shrink-0" {...help} />
+        <InfoPopover title={title} className="corporate-kpi__help ml-auto shrink-0" {...help} />
       </div>
       <p className="mt-4 break-words text-2xl font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
-      <dl className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-sm dark:border-white/10">
+      <dl className="corporate-kpi__details mt-4 space-y-3 border-t pt-4 text-sm">
         {details.map(detail => (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={detail.label}>
             <dt className="text-gray-600 dark:text-gray-300">{detail.label}</dt>
@@ -101,7 +102,7 @@ export function CorporateDashboardPage() {
         </div>
       )}
       {data && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="corporate-kpis grid gap-4 md:grid-cols-3">
             <SummaryCard title="Facturación neta" icon={Euro} value={formatCurrency(data.netRevenue)} help={{
               description: 'Mide la facturación registrada desde el inicio del ejercicio. Incluye cuentas contables y facturas de anticipo, sin IVA.',
               formulas: ['Facturación neta = facturas ordinarias + facturas de anticipo − abonos y devoluciones'],

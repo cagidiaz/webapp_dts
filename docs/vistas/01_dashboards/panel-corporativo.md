@@ -2,6 +2,8 @@
 
 El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
 
+Las tarjetas usan una superficie de vidrio translúcido, reflejos estáticos y contraste adaptado a los temas claro y oscuro. Cuando el navegador no admite desenfoque o el usuario solicita menos transparencia, se usa un fondo opaco. La elevación al pasar el puntero respeta la preferencia de movimiento reducido.
+
 ## Acceso desde Ajustes
 
 La migración `backend/prisma/migrations/add_corporate_dashboard_module.sql` registra la vista en la matriz existente. Crea un permiso por rol y habilita inicialmente a ADMIN y DIRECCION. Si se vuelve a aplicar, conserva los permisos ya configurados.
