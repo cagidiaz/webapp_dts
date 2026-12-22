@@ -39,7 +39,11 @@ function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <h2 className="text-sm font-semibold text-dts-primary dark:text-gray-100">{title}</h2>
-        <InfoPopover title={title} className="ml-auto shrink-0" {...help} />
+        <InfoPopover
+          title={title}
+          className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-dts-secondary/15 hover:text-dts-secondary! focus-visible:bg-dts-secondary/15 focus-visible:text-dts-secondary! focus-visible:ring-2 focus-visible:ring-dts-secondary"
+          {...help}
+        />
       </div>
       <p className="mt-4 break-words text-2xl font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
       <dl className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-sm dark:border-white/10">
