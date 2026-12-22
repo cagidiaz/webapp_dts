@@ -33,7 +33,7 @@ type CardProps = {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/85 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/90">
+    <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/70 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/75">
       <div className="flex items-center gap-3">
         <span className="rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
