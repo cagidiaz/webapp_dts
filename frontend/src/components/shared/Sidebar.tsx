@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useUIStore } from '../../store/uiStore';
 import { 
   LayoutDashboard, 
+  ChartNoAxesCombined,
   TrendingUp, 
   Sliders, 
   LogOut,
@@ -36,6 +37,12 @@ const navItems: NavItem[] = [
     name: 'Panel de Control', 
     icon: LayoutDashboard, 
     path: '/dashboard' 
+  },
+  {
+    name: 'Panel Corporativo',
+    icon: ChartNoAxesCombined,
+    path: '/corporate',
+    roles: ['ADMIN', 'DIRECCION'],
   },
   { 
     name: 'CRM', 
@@ -150,6 +157,9 @@ export const Sidebar: React.FC = () => {
 
   // Helper to determine if a path is allowed
   const isPathAllowed = (path: string) => {
+    if (path === '/corporate') {
+      return allowedPermissions.some(permission => permission.routePath === path && permission.canView === true);
+    }
     if (allowedPermissions.length === 0) return true; // Default to allow if not loaded
     const perm = allowedPermissions.find(p => 
       p.routePath === path || 

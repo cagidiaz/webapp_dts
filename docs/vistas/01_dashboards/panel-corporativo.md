@@ -1,0 +1,31 @@
+# Panel Corporativo de PULSE
+
+El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
+
+## Acceso desde Ajustes
+
+La migración `backend/prisma/migrations/add_corporate_dashboard_module.sql` registra la vista en la matriz existente. Crea un permiso por rol y habilita inicialmente a ADMIN y DIRECCION. Si se vuelve a aplicar, conserva los permisos ya configurados.
+
+Un administrador puede activar o desactivar la vista en **Configuración → Gestión de Usuarios → Permisos de Rol → Panel Corporativo**. La selección se aplica a todos los usuarios del rol. El menú requiere que exista un permiso habilitado. El endpoint de datos comprueba además que el perfil esté activo, pertenezca a ADMIN o DIRECCION y tenga permiso para la vista activa. El acceso directo por URL recibe el mismo control del servidor.
+
+## Indicadores
+
+Los importes usan las reglas del servicio de rendimiento comercial de PULSE con datos sincronizados de Business Central. La consulta emplea el ejercicio en curso y el límite de fecha del servicio de ventas. Cada tarjeta incluye un icono de información con su fuente, alcance y fórmulas.
+
+| Indicador | Cálculo y fuente |
+|---|---|
+| Facturación neta | Facturas ordinarias + facturas de anticipo − abonos y devoluciones. Importes sin IVA de documentos registrados en `sales_documents`. Incluye cuentas contables. |
+| Presupuesto comercial acumulado | Suma de `sales_budgets.monthly_budget` de los meses del periodo. Cumplimiento = ventas sin cuentas contables ÷ presupuesto × 100. Desviación = ventas sin cuentas contables − presupuesto. Cuando el objetivo es cero, la tarjeta informa de que no hay objetivo cargado. |
+| Cartera actual | Pendiente de envío + enviado sin facturar. Las líneas activas de `sales_orders` se valoran al precio efectivo de línea, obtenido al dividir el importe de línea entre la cantidad. Los anticipos vivos del mismo cliente se compensan primero con lo enviado sin facturar y después con el pendiente de envío. |
+
+La cartera es la posición operativa actual tras anticipos. Las fotografías del cierre diario conservan importes antes de compensar anticipos. Esta entrega utiliza las lecturas del servicio existente y funciona aunque aún no haya fotografías diarias.
+
+## Validación de puesta en marcha
+
+1. Ejecutar la migración de permisos en el entorno de verificación.
+2. Entrar con ADMIN o DIRECCION y comprobar que el Financiero sigue como inicio y que la vista Corporativo aparece en el menú.
+3. Contrastar las tres tarjetas con los indicadores del servicio de ventas y abrir sus tres ayudas.
+4. Desactivar la vista para un rol permitido en Ajustes. Comprobar que desaparece el acceso del menú y que el endpoint devuelve HTTP 403 para ese rol.
+5. Confirmar que un rol distinto de ADMIN o DIRECCION recibe HTTP 403. Volver a poner el permiso del rol de prueba en su estado inicial.
+
+El presupuesto del Word se usa solo como ejemplo de diseño. PULSE toma el objetivo del presupuesto comercial cargado.

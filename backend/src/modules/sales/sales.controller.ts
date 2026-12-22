@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, UseGuards, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, UseGuards, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { getBudgetSegments } from './budget-segments';
@@ -39,6 +39,49 @@ export class SalesController {
   @ApiOperation({ summary: 'Get aggregated sales budgets by year' })
   async getSalesBudgets(@Query('year') year?: number) {
     return this.salesService.getSalesBudgets(year ? Number(year) : undefined);
+  }
+
+  @Get('corporate-summary')
+  async getCorporateSummary(@Req() req: { user?: { userId?: string } }) {
+    const userId = req.user?.userId;
+    if (!userId) throw new UnauthorizedException('Sesión no válida');
+
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { is_active: true, role_id: true, roles: { select: { name: true } } },
+    });
+    if (!profile?.is_active || !profile.role_id ||
+        !['ADMIN', 'DIRECCION'].includes(profile.roles?.name?.toUpperCase() ?? '')) {
+      throw new ForbiddenException('Sin acceso al Panel Corporativo');
+    }
+
+    const permission = await this.prisma.role_modules.findFirst({
+      where: {
+        role_id: profile.role_id,
+        can_view: true,
+        module: { route_path: '/corporate', is_active: true },
+      },
+      select: { module_id: true },
+    });
+    if (!permission) throw new ForbiddenException('Sin acceso al Panel Corporativo');
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const { kpis } = await this.salesService.getSalesBudgetPerformance({
+      year,
+      months: Array.from({ length: now.getMonth() + 1 }, (_, index) => index + 1),
+      limitToToday: true,
+      take: 1,
+    });
+    return {
+      year,
+      netRevenue: kpis.ventas,
+      budgetToDate: kpis.objetivo,
+      budgetRevenue: kpis.ventasSinCuentas,
+      budgetVariance: kpis.desviacionEur,
+      portfolioToShip: kpis.carteraVentas,
+      shippedNotInvoiced: kpis.enviadosFacturar,
+    };
   }
 
   @Get('budget-segments')
