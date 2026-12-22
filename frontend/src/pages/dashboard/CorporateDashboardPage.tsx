@@ -41,11 +41,13 @@ type CardProps = {
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
     <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/55 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/60">
-      <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
+      <div className="flex items-center gap-2">
+        <span className="shrink-0 rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h2 className="text-sm font-semibold text-dts-primary dark:text-gray-100">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-dts-primary dark:text-gray-100" title={title}>
+          {title}
+        </h2>
         <InfoPopover
           title={title}
           className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:text-dts-secondary! focus-visible:text-dts-secondary! focus-visible:ring-2 focus-visible:ring-dts-secondary"
@@ -128,7 +130,7 @@ export function CorporateDashboardPage() {
             }} details={[
               { label: 'Ventas para comparar con presupuesto', value: formatCurrency(data.budgetRevenue) },
             ]} />
-            <SummaryCard title="Presupuesto comercial acumulado" icon={Target}
+            <SummaryCard title="Presupuesto acumulado" icon={Target}
               value={hasBudget ? formatCurrency(data.budgetToDate) : 'Sin objetivo cargado'}
               help={{
                 description: 'Compara las ventas sin cuentas contables con el presupuesto comercial cargado para el periodo.',
@@ -159,7 +161,7 @@ export function CorporateDashboardPage() {
                 { label: 'Pendiente de envío', value: formatCurrency(data.portfolioToShip) },
                 { label: 'Enviado sin facturar', value: formatCurrency(data.shippedNotInvoiced) },
               ]} />
-            <SummaryCard title="Margen bruto de productos" icon={Percent}
+            <SummaryCard title="Margen de productos" icon={Percent}
               value={productMargin.isPending ? 'Calculando…' : productMargin.isError ? 'No disponible'
                 : margin?.profit == null ? 'Sin datos' : formatCurrency(margin.profit)}
               help={{
