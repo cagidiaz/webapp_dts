@@ -2,7 +2,7 @@
 
 El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
 
-Las tarjetas usan una superficie de vidrio translúcido, reflejos estáticos y contraste adaptado a los temas claro y oscuro. Cuando el navegador no admite desenfoque o el usuario solicita menos transparencia, se usa un fondo opaco. La elevación al pasar el puntero respeta la preferencia de movimiento reducido.
+Las tarjetas conservan la forma, la sombra y los controles de PULSE con un tono azulado en los temas claro y oscuro.
 
 ## Acceso desde Ajustes
 
