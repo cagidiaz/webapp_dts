@@ -33,7 +33,7 @@ type CardProps = {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/75 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/80">
+    <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/85 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/90">
       <div className="flex items-center gap-3">
         <span className="rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -41,7 +41,7 @@ function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
         <h2 className="text-sm font-semibold text-dts-primary dark:text-gray-100">{title}</h2>
         <InfoPopover
           title={title}
-          className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-dts-secondary/15 hover:text-dts-secondary! focus-visible:bg-dts-secondary/15 focus-visible:text-dts-secondary! focus-visible:ring-2 focus-visible:ring-dts-secondary"
+          className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:text-dts-secondary! focus-visible:text-dts-secondary! focus-visible:ring-2 focus-visible:ring-dts-secondary"
           {...help}
         />
       </div>
