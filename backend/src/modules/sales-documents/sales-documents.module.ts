@@ -8,6 +8,6 @@ import { ProductMarginService } from './product-margin.service';
   imports: [PrismaModule],
   controllers: [SalesDocumentsController],
   providers: [SalesDocumentsService, ProductMarginService],
-  exports: [SalesDocumentsService],
+  exports: [SalesDocumentsService, ProductMarginService],
 })
 export class SalesDocumentsModule {}

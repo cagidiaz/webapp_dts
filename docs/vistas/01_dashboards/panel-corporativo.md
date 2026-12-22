@@ -19,6 +19,7 @@ Los importes usan las reglas del servicio de rendimiento comercial de PULSE con 
 | Facturación neta | Facturas ordinarias + facturas de anticipo − abonos y devoluciones. Importes sin IVA de documentos registrados en `sales_documents`. Incluye cuentas contables. |
 | Presupuesto comercial acumulado | Suma de `sales_budgets.monthly_budget` de los meses del periodo. Cumplimiento = ventas sin cuentas contables ÷ presupuesto × 100. Desviación = ventas sin cuentas contables − presupuesto. Cuando el objetivo es cero, la tarjeta informa de que no hay objetivo cargado. |
 | Cartera actual | Pendiente de envío + enviado sin facturar. Las líneas activas de `sales_orders` se valoran al precio efectivo de línea, obtenido al dividir el importe de línea entre la cantidad. Los anticipos vivos del mismo cliente se compensan primero con lo enviado sin facturar y después con el pendiente de envío. |
+| Margen bruto de productos | Margen en euros = ventas netas de producto − coste real en moneda local. Margen porcentual = margen ÷ ventas netas de producto × 100. Reutiliza el cálculo de Margen de productos, sobre los movimientos de valor de las líneas registradas en el ejercicio hasta hoy. Incluye abonos y costes de líneas de cantidad distinta de cero con venta a cero. Excluye anticipos y líneas de cuentas contables. Se muestra como provisional hasta validar los ajustes de coste. |
 
 La cartera es la posición operativa actual tras anticipos. Las fotografías del cierre diario conservan importes antes de compensar anticipos. Esta entrega utiliza las lecturas del servicio existente y funciona aunque aún no haya fotografías diarias.
 
@@ -26,7 +27,7 @@ La cartera es la posición operativa actual tras anticipos. Las fotografías del
 
 1. Ejecutar la migración de permisos en el entorno de verificación.
 2. Entrar con ADMIN o DIRECCION y comprobar que el Financiero sigue como inicio y que la vista Corporativo aparece en el menú.
-3. Contrastar las tres tarjetas con los indicadores del servicio de ventas y abrir sus tres ayudas.
+3. Contrastar las tarjetas con los indicadores del servicio de ventas y abrir sus ayudas. Comparar el margen con Margen de productos para el mismo periodo.
 4. Desactivar la vista para un rol permitido en Ajustes. Comprobar que desaparece el acceso del menú y que el endpoint devuelve HTTP 403 para ese rol.
 5. Confirmar que un rol distinto de ADMIN o DIRECCION recibe HTTP 403. Volver a poner el permiso del rol de prueba en su estado inicial.
 

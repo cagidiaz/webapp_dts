@@ -101,9 +101,15 @@ export class ProductMarginService {
     return this.queryDashboard(filters, year, month, page);
   }
 
-  private async queryDashboard(filters: ProductMarginFilters, year: number, month: number, page: number) {
+  async getYearToDateSummary(now: Date) {
+    const tomorrow = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const { summary } = await this.queryDashboard({}, now.getFullYear(), 0, 1, tomorrow);
+    return summary;
+  }
+
+  private async queryDashboard(filters: ProductMarginFilters, year: number, month: number, page: number, summaryEnd?: Date) {
     const start = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
-    const end = month ? new Date(Date.UTC(year, month, 1)) : new Date(Date.UTC(year + 1, 0, 1));
+    const end = summaryEnd ?? (month ? new Date(Date.UTC(year, month, 1)) : new Date(Date.UTC(year + 1, 0, 1)));
     const conditions = [
       Prisma.sql`d.posting_date >= ${start.toISOString().slice(0, 10)}::date`,
       Prisma.sql`d.posting_date < ${end.toISOString().slice(0, 10)}::date`,
@@ -215,7 +221,10 @@ export class ProductMarginService {
           100 * sum(profit) FILTER (WHERE included) / nullif(sum(sales) FILTER (WHERE included), 0) AS "marginPct"
         FROM lines
         HAVING ${page === 1}
-      ), zero_documents AS (
+      ) ${summaryEnd ? Prisma.sql`
+      SELECT jsonb_build_object('summary', (SELECT to_jsonb(summary) FROM summary)) AS dashboard
+      ` : Prisma.sql`
+      , zero_documents AS (
         SELECT "documentNo", "postingDate", "documentType", "customerName", "externalReference",
           sum(cost) AS cost,
           jsonb_agg(jsonb_build_object(
@@ -270,6 +279,7 @@ export class ProductMarginService {
         ) available_years), '[]'::jsonb),
         'pageSize', ${pageSize}::int
       ) AS dashboard
+      `}
     `);
     return result.dashboard;
   }

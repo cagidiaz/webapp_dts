@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChartNoAxesCombined, Euro, Package, Target, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesCombined, Euro, Package, Percent, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -16,6 +16,13 @@ type CorporateSummary = {
   budgetVariance: number;
   portfolioToShip: number;
   shippedNotInvoiced: number;
+};
+
+type CorporateProductMargin = {
+  profit: number | null;
+  marginPct: number | null;
+  sales: number | null;
+  cost: number | null;
 };
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
@@ -67,6 +74,13 @@ export function CorporateDashboardPage() {
     retry: false,
     refetchInterval: 60_000,
   });
+  const productMargin = useQuery({
+    queryKey: ['corporate-product-margin', profile?.id, profile?.roleId],
+    queryFn: async () => (await apiClient.get<CorporateProductMargin | null>('/sales/corporate-product-margin')).data,
+    enabled: summary.isSuccess,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
 
   useEffect(() => {
     setPageInfo({
@@ -80,6 +94,7 @@ export function CorporateDashboardPage() {
   const status = (summary.error as { response?: { status?: number } } | null)?.response?.status;
   const data = summary.isError ? undefined : summary.data;
   const hasBudget = !!data && data.budgetToDate > 0;
+  const margin = productMargin.isError ? null : productMargin.data;
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -105,7 +120,7 @@ export function CorporateDashboardPage() {
         </div>
       )}
       {data && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard title="Facturación neta" icon={Euro} value={formatCurrency(data.netRevenue)} help={{
               description: 'Mide la facturación registrada desde el inicio del ejercicio. Incluye cuentas contables y facturas de anticipo, sin IVA.',
               formulas: ['Facturación neta = facturas ordinarias + facturas de anticipo − abonos y devoluciones'],
@@ -143,6 +158,21 @@ export function CorporateDashboardPage() {
               details={[
                 { label: 'Pendiente de envío', value: formatCurrency(data.portfolioToShip) },
                 { label: 'Enviado sin facturar', value: formatCurrency(data.shippedNotInvoiced) },
+              ]} />
+            <SummaryCard title="Margen bruto de productos" icon={Percent}
+              value={productMargin.isPending ? 'Calculando…' : productMargin.isError ? 'No disponible'
+                : margin?.profit == null ? 'Sin datos' : formatCurrency(margin.profit)}
+              help={{
+                description: 'Mide la rentabilidad acumulada de las líneas de producto con venta y coste disponibles. Incluye los abonos y el coste de las líneas con cantidad distinta de cero y venta a cero. Excluye anticipos y líneas de cuentas contables. Es provisional hasta validar los ajustes de coste de Business Central.',
+                formulas: [
+                  'Margen en euros = ventas netas de producto − coste real de producto',
+                  'Margen porcentual = margen en euros ÷ ventas netas de producto × 100',
+                ],
+                source: 'Business Central · Movimientos de valor enlazados con facturas y abonos de productos',
+              }}
+              details={[
+                { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : percent.format(margin.marginPct / 100) },
+                { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
           </div>
       )}

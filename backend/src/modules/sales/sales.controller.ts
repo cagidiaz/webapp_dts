@@ -6,6 +6,7 @@ import { SalesService } from './sales.service';
 import { BudgetGeneratorService } from './budget-generator.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ProductMarginService } from '../sales-documents/product-margin.service';
 
 @ApiTags('sales')
 @ApiBearerAuth()
@@ -15,7 +16,8 @@ export class SalesController {
   constructor(
     private readonly salesService: SalesService,
     private readonly budgetGeneratorService: BudgetGeneratorService,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly productMarginService: ProductMarginService,
   ) {}
 
   private async getSalespersonCode(req: any, queryCode?: string, force: boolean = true) {
@@ -43,7 +45,33 @@ export class SalesController {
 
   @Get('corporate-summary')
   async getCorporateSummary(@Req() req: { user?: { userId?: string } }) {
-    const userId = req.user?.userId;
+    await this.requireCorporateAccess(req.user?.userId);
+    const now = new Date();
+    const year = now.getFullYear();
+    const { kpis } = await this.salesService.getSalesBudgetPerformance({
+      year,
+      months: Array.from({ length: now.getMonth() + 1 }, (_, index) => index + 1),
+      limitToToday: true,
+      take: 1,
+    });
+    return {
+      year,
+      netRevenue: kpis.ventas,
+      budgetToDate: kpis.objetivo,
+      budgetRevenue: kpis.ventasSinCuentas,
+      budgetVariance: kpis.desviacionEur,
+      portfolioToShip: kpis.carteraVentas,
+      shippedNotInvoiced: kpis.enviadosFacturar,
+    };
+  }
+
+  @Get('corporate-product-margin')
+  async getCorporateProductMargin(@Req() req: { user?: { userId?: string } }) {
+    await this.requireCorporateAccess(req.user?.userId);
+    return this.productMarginService.getYearToDateSummary(new Date());
+  }
+
+  private async requireCorporateAccess(userId?: string) {
     if (!userId) throw new UnauthorizedException('Sesión no válida');
 
     const profile = await this.prisma.profiles.findUnique({
@@ -65,23 +93,6 @@ export class SalesController {
     });
     if (!permission) throw new ForbiddenException('Sin acceso al Panel Corporativo');
 
-    const now = new Date();
-    const year = now.getFullYear();
-    const { kpis } = await this.salesService.getSalesBudgetPerformance({
-      year,
-      months: Array.from({ length: now.getMonth() + 1 }, (_, index) => index + 1),
-      limitToToday: true,
-      take: 1,
-    });
-    return {
-      year,
-      netRevenue: kpis.ventas,
-      budgetToDate: kpis.objetivo,
-      budgetRevenue: kpis.ventasSinCuentas,
-      budgetVariance: kpis.desviacionEur,
-      portfolioToShip: kpis.carteraVentas,
-      shippedNotInvoiced: kpis.enviadosFacturar,
-    };
   }
 
   @Get('budget-segments')

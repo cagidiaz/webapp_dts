@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BudgetGeneratorService } from './budget-generator.service';
 import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
+import { ProductMarginService } from '../sales-documents/product-margin.service';
 
 jest.mock('./budget-generator.service', () => ({ BudgetGeneratorService: class BudgetGeneratorService {} }));
 
@@ -20,12 +21,14 @@ describe('Panel Corporativo', () => {
       },
       rows: [{ customerName: 'Cliente ficticio' }],
     });
+    const getYearToDateSummary = jest.fn().mockResolvedValue({ profit: 250, marginPct: 25 });
     const controller = new SalesController(
       { getSalesBudgetPerformance } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
+      { getYearToDateSummary } as unknown as ProductMarginService,
     );
-    return { controller, findPermission, getSalesBudgetPerformance };
+    return { controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary };
   }
 
   it.each(['ADMIN', 'DIRECCION'])('devuelve los agregados para %s con permiso', async role => {
@@ -47,8 +50,17 @@ describe('Panel Corporativo', () => {
     { role: 'ADMIN', active: true, canView: false },
     { role: 'DIRECCION', active: false, canView: true },
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
-    const { controller, getSalesBudgetPerformance } = setup(role, active, canView);
+    const { controller, getSalesBudgetPerformance, getYearToDateSummary } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     expect(getSalesBudgetPerformance).not.toHaveBeenCalled();
+    expect(getYearToDateSummary).not.toHaveBeenCalled();
+  });
+
+  it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {
+    const { controller, getYearToDateSummary } = setup();
+    await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } }))
+      .resolves.toEqual({ profit: 250, marginPct: 25 });
+    expect(getYearToDateSummary).toHaveBeenCalledWith(expect.any(Date));
   });
 });
