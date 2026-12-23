@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ChartNoAxesCombined, Euro, Flag, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -52,7 +52,7 @@ type CardProps = {
   icon: LucideIcon;
   value: string;
   help: { description: string; formulas: string[]; source: string };
-  details: { label: string; value: string; tone?: 'positive' | 'negative' | 'neutral' }[];
+  details: { label: string; value: ReactNode; tone?: 'positive' | 'negative' | 'neutral' }[];
 };
 
 const detailColors = {
@@ -60,6 +60,26 @@ const detailColors = {
   negative: 'text-rose-700 dark:text-rose-300',
   neutral: 'text-dts-primary dark:text-white',
 };
+
+function InvalidShipmentDateCount({ lines }: { lines: number }) {
+  const tooltipId = useId();
+  return (
+    <span
+      tabIndex={0}
+      aria-describedby={tooltipId}
+      className="group relative ml-1 inline-block cursor-help rounded-sm text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-rose-300"
+    >
+      ({count.format(lines)})
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className="pointer-events-none absolute right-0 bottom-full z-10 mb-1 w-max max-w-48 rounded-lg bg-slate-900 px-2.5 py-1.5 text-left text-xs/4 font-medium whitespace-normal text-white opacity-0 shadow-md group-hover:opacity-100 group-focus:opacity-100"
+      >
+        Fecha inválida. Estas líneas se cuentan aparte de las vencidas.
+      </span>
+    </span>
+  );
+}
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
@@ -258,7 +278,7 @@ export function CorporateDashboardPage() {
               <SummaryCard title="Cartera vencida" icon={CalendarClock}
                 value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}
                 help={{
-                  description: 'Cuenta los pedidos activos con líneas de producto pendientes de enviar cuya fecha de envío en Business Central es anterior a hoy, en hora peninsular. Las líneas sin fecha o con fecha anterior al año 2000 se muestran aparte. El indicador utiliza el envío previsto actual. Las entregas en plazo se medirán con la fecha comprometida y la expedición real.',
+                  description: 'Cuenta los pedidos activos con líneas de producto pendientes de enviar cuya fecha de envío en Business Central es anterior a hoy, en hora peninsular. El número rojo entre paréntesis indica líneas sin fecha o con fecha anterior al año 2000. Esas líneas quedan fuera del recuento de vencidas. Las entregas en plazo se medirán con la fecha comprometida y la expedición real.',
                   formulas: [
                     'Pedidos vencidos = pedidos distintos con al menos una línea pendiente y vencida',
                     'Importe vencido = suma de importe neto de línea × cantidad pendiente de enviar ÷ cantidad total',
@@ -268,8 +288,10 @@ export function CorporateDashboardPage() {
                 }}
                 details={[
                   { label: 'Importe vencido', value: formatCurrency(overdue.amount) },
-                  { label: 'Líneas vencidas', value: count.format(overdue.lines) },
-                  { label: 'Líneas sin fecha válida', value: count.format(overdue.linesWithoutValidDate) },
+                  {
+                    label: 'Líneas vencidas',
+                    value: <>{count.format(overdue.lines)}<InvalidShipmentDateCount lines={overdue.linesWithoutValidDate} /></>,
+                  },
                   ...(overdue.linesWithoutAmount > 0
                     ? [{ label: 'Líneas vencidas sin importe calculable', value: count.format(overdue.linesWithoutAmount) }]
                     : []),
