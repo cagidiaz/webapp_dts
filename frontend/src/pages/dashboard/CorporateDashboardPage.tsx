@@ -1,6 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, Flag, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -18,6 +18,7 @@ type CorporateSummary = {
   portfolioToShip: number;
   shippedNotInvoiced: number;
   monthlyRevenue: { current: number | null; previous: number | null };
+  weightedOffers: { offers: number; totalAmount: number; weightedAmount: number };
   overduePortfolio: {
     orders: number;
     lines: number;
@@ -143,6 +144,7 @@ export function CorporateDashboardPage() {
   const margin = productMargin.isError ? null : productMargin.data;
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
+  const weightedOffers = data?.weightedOffers;
   const monthlyRevenue = data?.monthlyRevenue;
   const monthlyDifference = monthlyRevenue?.current != null && monthlyRevenue.previous != null
     ? monthlyRevenue.current - monthlyRevenue.previous
@@ -313,6 +315,22 @@ export function CorporateDashboardPage() {
                   { label: 'Cartera actual', value: formatCurrency(coverage.amount) },
                   { label: 'Facturación media mensual', value: coverage.averageMonthlyNetRevenue === null
                     ? 'Sin datos de los tres meses' : formatCurrency(coverage.averageMonthlyNetRevenue) },
+                ]} />
+            )}
+            {weightedOffers && (
+              <SummaryCard title="Ofertas ponderadas" icon={FileText}
+                value={formatCurrency(weightedOffers.weightedAmount)}
+                help={{
+                  description: 'Estima el valor comercial de las ofertas abiertas con fecha de cierre desde hoy hasta dentro de 90 días, en hora peninsular. Incluye ofertas preliminares, presentadas, enviadas, en evaluación, en negociación o en aprobación, con importe positivo y probabilidad entre el 0 % y el 100 %, excluidos ambos extremos. Quedan fuera las ofertas cerradas, confirmadas o con una factura que indica la oferta de origen. Se muestra por separado de la cartera de pedidos confirmados.',
+                  formulas: [
+                    'Importe ponderado = suma de (importe de oferta × probabilidad de éxito ÷ 100)',
+                    'Importe total = suma de los importes de las ofertas incluidas, sin ponderar',
+                  ],
+                  source: 'PULSE CRM · Seguimiento de ofertas y documentos de Business Central',
+                }}
+                details={[
+                  { label: 'Ofertas abiertas a 90 días', value: count.format(weightedOffers.offers) },
+                  { label: 'Importe total', value: formatCurrency(weightedOffers.totalAmount) },
                 ]} />
             )}
           </div>

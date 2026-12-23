@@ -1069,6 +1069,37 @@ export class SalesService {
     };
   }
 
+  async getWeightedOffers90Days() {
+    const [result] = await this.prisma.$queryRaw<{
+      offers: number;
+      totalAmount: number;
+      weightedAmount: number;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      )
+      SELECT count(*)::int AS offers,
+             coalesce(round(sum(q.amount), 2), 0)::float8 AS "totalAmount",
+             coalesce(round(sum(q.amount * f.probabilidad_exito / 100), 2), 0)::float8 AS "weightedAmount"
+      FROM public.crm_offer_followups f
+      JOIN public.sales_quotes q USING (document_no)
+      CROSS JOIN today
+      WHERE f.cierreprev_date BETWEEN today.cutoff AND today.cutoff + 90
+        AND lower(btrim(f.estado_oferta)) IN ('preliminar', 'presentada', 'enviada', 'evaluación', 'negociación', 'aprobación')
+        AND f.probabilidad_exito > 0 AND f.probabilidad_exito < 100
+        AND f.confirmacion_date IS NULL
+        AND NOT q.pedido_confirmado
+        AND NOT q.cerrado
+        AND q.amount > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM public.sales_documents d
+          WHERE d.document_type = 'Factura'
+            AND nullif(btrim(d.quote_no), '') = btrim(q.document_no)
+        )
+    `;
+    return result;
+  }
+
   async getMonthToDateNetRevenue() {
     const [result] = await this.prisma.$queryRaw<{
       current: number | null;
