@@ -1,6 +1,8 @@
 # Panel Corporativo de PULSE
 
-El Panel Corporativo está en `/corporate` y se abre desde el menú lateral. Su encabezado muestra el ejercicio de los datos. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio.
+El Panel Corporativo está en `/corporate` y se abre desde el menú lateral. Su encabezado muestra el ejercicio de los datos. Es el inicio de ADMIN y DIRECCION. Los enlaces a `/dashboard` conservan los parámetros y el ancla de la agenda. El Panel Financiero queda retirado. El módulo Finanzas conserva sus vistas independientes.
+
+La agenda diaria aparece después de los KPI. Su selector de comercial filtra solo las actividades y avisos. Los indicadores conservan el alcance corporativo.
 
 Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. Las filas de la cuadrícula tienen la misma altura. Rentabilidad por familia ocupa dos columnas cuando hay espacio y una en móvil. La matriz de crecimiento ocupa tres columnas y dos filas en escritorio, dos columnas en pantallas intermedias y una en móvil. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
@@ -37,7 +39,7 @@ La cartera es la posición operativa actual tras anticipos. Las fotografías del
 ## Validación de puesta en marcha
 
 1. Ejecutar la migración de permisos en el entorno de verificación.
-2. Entrar con ADMIN o DIRECCION y comprobar que el Financiero sigue como inicio y que la vista Corporativo aparece en el menú.
+2. Entrar con ADMIN o DIRECCION y comprobar que se abre `/corporate` con una única entrada de inicio. Probar también `/dashboard#agenda-crm`, el filtro de comercial y el acceso independiente a Finanzas.
 3. Contrastar las tarjetas con los indicadores del servicio de ventas y abrir sus ayudas. Comparar el margen con Margen de productos para el mismo periodo.
    En Rentabilidad por familia, contrastar el margen en euros y el porcentaje con el primer nivel de familias de Margen de productos para el mismo corte.
    Abrir el detalle de Rentabilidad por familia y comprobar que la suma de las subfamilias coincide con cada total. Probar también el cierre con Escape y el acceso independiente al icono de ayuda.
@@ -46,7 +48,7 @@ La cartera es la posición operativa actual tras anticipos. Las fotografías del
    En Ofertas ponderadas, contrastar el recuento y los importes con el seguimiento del CRM y comprobar que la cifra no se suma a la cartera.
    En Conversión de ofertas, verificar el año de emisión y contrastar el porcentaje con los recuentos de ganadas y perdidas.
    En Concentración de clientes, confirmar que los abonos se deducen antes de ordenar los clientes y que la cuota utiliza la facturación neta total.
-4. Desactivar la vista para un rol permitido en Ajustes. Comprobar que desaparece el acceso del menú y que el endpoint devuelve HTTP 403 para ese rol.
+4. Desactivar la vista para un rol permitido en Ajustes. Comprobar que desaparece el acceso del menú, que el inicio muestra un aviso sin solicitar indicadores y que el endpoint devuelve HTTP 403 para ese rol.
 5. Confirmar que un rol distinto de ADMIN o DIRECCION recibe HTTP 403. Volver a poner el permiso del rol de prueba en su estado inicial.
 
 El presupuesto del Word se usa solo como ejemplo de diseño. PULSE toma el objetivo del presupuesto comercial cargado.

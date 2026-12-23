@@ -157,7 +157,6 @@ export const UsersPage: React.FC = () => {
       });
       queryClient.invalidateQueries({ queryKey: ['view-permissions'] });
       queryClient.invalidateQueries({ queryKey: ['prospect-access'] });
-      window.dispatchEvent(new Event('dts-permissions-changed'));
       alert("Permisos guardados correctamente. Los cambios se aplicarán en la próxima recarga.");
     } catch (error: any) {
       alert("Error al guardar permisos: " + (error.response?.data?.message || error.message));
@@ -384,10 +383,10 @@ export const UsersPage: React.FC = () => {
                   {groupedModules.map((group) => {
                     if (!group.parent) return null;
                     const isParentChecked = !!rolePermissions[group.parent.id];
+                    const permissionRole = roles.find(role => role.id === selectedPermissionRoleId)?.name?.toUpperCase() ?? '';
+                    if (group.parent.route_path === '/dashboard' && ['ADMIN', 'DIRECCION'].includes(permissionRole)) return null;
                     const isCorporateRestricted = group.parent.route_path === '/corporate' &&
-                      !['ADMIN', 'DIRECCION'].includes(
-                        roles.find(role => role.id === selectedPermissionRoleId)?.name?.toUpperCase() ?? ''
-                      );
+                      !['ADMIN', 'DIRECCION'].includes(permissionRole);
                     return (
                       <div key={group.parent.id} className="bg-gray-50/50 dark:bg-dts-primary-dark/10 rounded-2xl p-4 border border-gray-100 dark:border-white/5 space-y-4 shadow-sm">
                         {/* Parent Row */}
@@ -395,7 +394,7 @@ export const UsersPage: React.FC = () => {
                           <div className="flex flex-col">
                             <span className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-2">
                               <span className="w-1.5 h-1.5 rounded-full bg-dts-secondary animate-pulse" />
-                              {group.parent.name.replace('Módulo: ', '').replace(' (General)', '')}
+                              {group.parent.route_path === '/dashboard' ? 'Panel Comercial' : group.parent.name.replace('Módulo: ', '').replace(' (General)', '')}
                             </span>
                             <span className="text-[10px] font-mono text-gray-400">
                               Ruta Base: {group.parent.route_path}

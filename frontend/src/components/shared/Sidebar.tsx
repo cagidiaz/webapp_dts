@@ -19,7 +19,7 @@ import {
 
 import logo from '../../assets/Logodts_white.svg';
 import { supabase } from '../../api/supabase';
-import apiClient from '../../api/apiClient';
+import { useViewPermissions } from '../../hooks/useViewPermissions';
 import { useAuthStore } from '../../store/authStore';
 import { AboutDialog } from '../../pages/help/AboutDialog';
 
@@ -36,7 +36,8 @@ const navItems: NavItem[] = [
   { 
     name: 'Panel de Control', 
     icon: LayoutDashboard, 
-    path: '/dashboard' 
+    path: '/dashboard',
+    roles: ['VENTAS', 'OPERACIONES', 'PRODUCCION', 'TESTER'],
   },
   {
     name: 'Panel Corporativo',
@@ -110,23 +111,10 @@ export const Sidebar: React.FC = () => {
   const { profile, session } = useAuthStore();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [allowedPermissions, setAllowedPermissions] = useState<any[]>([]);
+  const permissions = useViewPermissions();
+  const allowedPermissions = permissions.data ?? [];
   const location = useLocation();
   const firstRender = useRef(true);
-
-  // Fetch permissions on mount/session change
-  useEffect(() => {
-    const refreshPermissions = () => {
-      if (session) apiClient.get('/users/permissions/me').then(res => setAllowedPermissions(res.data)).catch(err => console.error('Error fetching permissions:', err));
-    };
-    window.addEventListener('dts-permissions-changed', refreshPermissions);
-    if (session) {
-      apiClient.get('/users/permissions/me')
-        .then(res => setAllowedPermissions(res.data))
-        .catch(err => console.error('Error fetching permissions:', err));
-    }
-    return () => window.removeEventListener('dts-permissions-changed', refreshPermissions);
-  }, [session, profile]);
 
   // Autodetect open submenu on mount and when path changes
   useEffect(() => {
@@ -158,7 +146,7 @@ export const Sidebar: React.FC = () => {
   // Helper to determine if a path is allowed
   const isPathAllowed = (path: string) => {
     if (path === '/corporate') {
-      return allowedPermissions.some(permission => permission.routePath === path && permission.canView === true);
+      return permissions.isSuccess && allowedPermissions.some(permission => permission.routePath === path && permission.canView === true);
     }
     if (allowedPermissions.length === 0) return true; // Default to allow if not loaded
     const perm = allowedPermissions.find(p => 

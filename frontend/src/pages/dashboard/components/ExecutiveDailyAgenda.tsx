@@ -1,3 +1,4 @@
+import { getSalesReps } from '../../../api/salesBudget';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +10,9 @@ import { ProspectAssignmentNotices } from '../../crm/components/ProspectAssignme
 const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const currentWorkday = () => { const date = new Date(); const weekday = date.getDay(); if (weekday === 6) date.setDate(date.getDate() + 2); else if (weekday === 0) date.setDate(date.getDate() + 1); return date; };
 
-export function ExecutiveDailyAgenda({ salespersonCode }: { salespersonCode: string | null }) {
+export function ExecutiveDailyAgenda() {
+  const [salespersonCode, setSalespersonCode] = useState<string | null>(null);
+  const { data: salespersons = [] } = useQuery({ queryKey: ['salesReps'], queryFn: getSalesReps });
   const navigate = useNavigate();
   const [date, setDate] = useState(currentWorkday);
   const [activity, setActivity] = useState<CrmActivity | null>(null);
@@ -20,9 +23,15 @@ export function ExecutiveDailyAgenda({ salespersonCode }: { salespersonCode: str
   });
   const move = (days: number) => setDate(current => { const next = new Date(current); do { next.setDate(next.getDate() + days); } while (next.getDay() === 0 || next.getDay() === 6); return next; });
   const labels: Record<string, string> = { NOTE: 'Nota', TASK: 'Tarea', EMAIL: 'Email', EVENT: 'Visita no programada', CALL: 'Llamada', REUNION: 'Reunión', VIDEOLLAMADA: 'Videollamada', VISITA: 'Visita a cliente' };
-  return <section id="agenda-crm" className="min-w-0 h-full scroll-mt-24 bg-white dark:bg-surface-card-dark border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-4">
+  return <section id="agenda-crm" className="min-w-0 scroll-mt-24 bg-white dark:bg-surface-card-dark border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 dark:border-white/10 pb-3">
       <h3 className="text-md font-bold text-dts-primary dark:text-white flex items-center gap-2"><Calendar size={18} className="text-dts-secondary" />Agenda diaria CRM</h3>
+      <select aria-label="Comercial de la agenda" value={salespersonCode ?? ''}
+        onChange={event => setSalespersonCode(event.target.value || null)}
+        className="max-w-full rounded-lg border border-gray-200 bg-white p-2 text-xs dark:border-white/10 dark:bg-surface-card-dark dark:text-white">
+        <option value="">Todos los comerciales</option>
+        {salespersons.map(rep => <option key={rep.code} value={rep.code}>{rep.code} · {rep.name}</option>)}
+      </select>
       <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300"><button type="button" aria-label="Día anterior" onClick={() => move(-1)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-white/10"><ChevronLeft size={16} /></button><span className="capitalize">{date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><button type="button" aria-label="Día siguiente" onClick={() => move(1)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-white/10"><ChevronRight size={16} /></button><button type="button" onClick={() => setDate(currentWorkday())} className="text-dts-secondary font-semibold hover:underline">{[0, 6].includes(new Date().getDay()) ? 'Próximo lunes' : 'Hoy'}</button></div>
     </div>
     <ProspectAssignmentNotices executive salespersonCode={salespersonCode} />

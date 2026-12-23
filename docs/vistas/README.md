@@ -15,7 +15,8 @@ La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE
 ### 1. 📊 Paneles de Control (`01_dashboards/`)
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
-| [**Dashboard General y Comercial**](file:///c:/proyectos/webapp_dts/docs/vistas/01_dashboards/dashboard.md) | `/dashboard` | `SalesDashboard.tsx`<br>`FinancialDashboard.tsx` | Doble cuadro de mando con entrada breve de cabecera e indicadores. Comparativas YTD día a día, agenda ejecutiva y seguimiento de objetivos de ventas. |
+| [**Inicio y Panel Comercial**](01_dashboards/dashboard.md) | `/dashboard` | `DashboardPage`, `SalesDashboard.tsx` | Acceso según rol, objetivos de ventas y agenda semanal. |
+| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Indicadores, rentabilidad por familia y agenda diaria. |
 
 ---
 

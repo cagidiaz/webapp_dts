@@ -1,50 +1,14 @@
-# 📊 Documentación de Vista: Panel de Control (Dashboard)
+# Inicio de PULSE
 
-> **Ubicación en la aplicación:** `/dashboard`  
-> **Acceso en menú:** Menú Principal → *Panel de Control*  
-> **Enrutador principal:** [`frontend/src/pages/dashboard/index.tsx`](file:///c:/proyectos/webapp_dts/frontend/src/pages/dashboard/index.tsx)  
-> **Componentes principales:**  
->   - [`SalesDashboard.tsx`](file:///c:/proyectos/webapp_dts/frontend/src/pages/dashboard/components/SalesDashboard.tsx) (Panel Comercial)  
->   - [`FinancialDashboard.tsx`](file:///c:/proyectos/webapp_dts/frontend/src/pages/dashboard/components/FinancialDashboard.tsx) (Panel Financiero)  
-> **Servicios backend:**  
->   - `backend/src/modules/sales-budget/sales-budget.service.ts` (`getPerformance`, `getEvolution`, `getSalesReps`)  
->   - `backend/src/modules/products/products.service.ts` (`getTopProducts`)  
->   - `backend/src/modules/crm/crm.service.ts` (`getWeeklyAgenda`)  
-> **Roles asignados:** Acceso universal (distribución de vista por rol: `ADMIN` y `DIRECCION` cargan Financiero; `VENTAS`, `OPERACIONES`, `PRODUCCION` y `TESTER` cargan Comercial).  
-> **Última actualización:** Octubre 2026
+## 1. Entrada y permisos
 
----
+El inicio de sesión lleva a `/dashboard`. En `frontend/src/pages/dashboard/index.tsx`, ADMIN y DIRECCION pasan a [Panel Corporativo](panel-corporativo.md) en `/corporate` con sustitución del historial. Se conservan los parámetros y el enlace de bienvenida a `#agenda-crm`. El menú muestra una sola entrada de inicio por rol.
 
-## 1. Propósito y Utilidad de Negocio 🎯
+El menú, el inicio y el control de acceso de CRM comparten `useViewPermissions` y la consulta de `/users/permissions/me` por usuario y rol. Guardar permisos en Ajustes invalida la consulta. Si la comprobación falla, se puede reintentar. El Corporativo exige permiso explícito. Si está desactivado se muestra un aviso sin cargar datos ni redirigir a otra vista.
 
-El **Panel de Control** es la pantalla de aterrizaje neurálgica de la WebApp. Proporciona una visión ejecutiva inmediata del estado del negocio, adaptada al perfil del usuario mediante dos variantes especializadas:
+## 2. Panel Comercial
 
-1. **Panel Comercial (`SalesDashboard`):** Diseñado para los equipos de ventas, operaciones y producto. Enfocado en el pulso comercial diario:
-   - Seguimiento del cumplimiento de ventas reales frente a objetivos presupuestarios (YTD vs Presupuesto).
-   - Comparativa año contra año día a día (**VENTAS YTD VS VENTAS LYTD**) sin distorsión por meses incompletos.
-   - Estado de la **Cartera de Pedidos** (abiertos y enviados pendientes de facturar), con desglose de cuentas contables (G/L) y compensación cliente a cliente de prepagos.
-   - **Agenda Comercial Semanal**: Calendario semanal interactivo de actividades (visitas presenciales, videollamadas Teams, llamadas telefónicas, tareas y eventos).
-   - **Top 5 Productos / Familias**: Clasificación de productos más vendidos en el ejercicio por facturación y margen.
-   - **Drawer de Cliente Integrado**: Acceso directo al detalle del cliente desde los pedidos o actividades.
-
-2. **Panel Financiero (`FinancialDashboard`):** Diseñado para la Dirección General y Financiera (`ADMIN`, `DIRECCION`). Centrado en el análisis de rentabilidad, evolución macroeconómica del presupuesto anual y rendimiento desagregado por comercial / delegado de zona.
-
----
-
-## 2. Arquitectura y Enrutamiento por Rol 👥
-
-Al entrar en el panel, el título de la cabecera y los bloques superiores de indicadores suben 6 px y recuperan su opacidad durante 180 ms. La transición coincide con el fundido de PULSE si el panel se abre desde el arranque. La consulta de datos y el montaje de los gráficos mantienen sus tiempos habituales. Con movimiento reducido se omite la transición.
-
-El archivo `index.tsx` evalúa el rol del usuario conectado mediante el almacén global de autenticación (`useAuthStore`):
-
-```tsx
-if (userRole === 'VENTAS' || userRole === 'OPERACIONES' || userRole === 'PRODUCCION' || userRole === 'TESTER') {
-  return <SalesDashboard />;
-}
-return <FinancialDashboard />;
-```
-
----
+VENTAS, OPERACIONES, PRODUCCION y TESTER conservan `SalesDashboard.tsx` en `/dashboard`. En Ajustes se identifica como Panel Comercial. Una denegación explícita de esta ruta impide cargar el panel. Los roles desconocidos no reciben indicadores.
 
 ## 3. Panel de Control Comercial (`SalesDashboard.tsx`) 💼
 
@@ -89,20 +53,7 @@ El modal existente y el briefing guardan las actividades locales mediante su end
 
 ---
 
-## 4. Panel Financiero (`FinancialDashboard.tsx`) 📈
-
-### 4.1 Estructura Visual
-* **Filtro por Responsable Comercial:** Desplegable para analizar el rendimiento individual de cada delegado o el agregado de toda la empresa.
-* **KPIs de Rentabilidad y Presupuesto:**
-  - Facturación Real YTD vs Presupuesto YTD (€ y % de desviación).
-  - Previsión de Cierre Anual según ritmo actual (Run-Rate).
-  - Deuda comercial viva de clientes y ratio de cobro.
-* **Gráfico de Área / Evolución Acumulada:** Curva acumulada de ventas reales comparada con la trayectoria presupuestaria ideal.
-* **Distribución por Familias de Negocio:** Gráfico circular (PieChart) con desglose por líneas de producto.
-
----
-
-## 5. Endpoints de Backend y Consultas React Query
+## 4. Endpoints de Backend y Consultas React Query
 
 * `GET /sales-budget/performance?year=YYYY&months=1,2,3...&limitToToday=true`: Devuelve las métricas consolidadas de ventas, presupuesto, backlog y comparativa LYTD.
 * `GET /sales-budget/evolution?year=YYYY`: Serie temporal mes a mes de ventas reales y presupuesto.
@@ -131,9 +82,9 @@ El estado guardado determina el estado del detalle; un evento vencido por fecha 
 
 ## Actualización: panel ejecutivo y agenda diaria (6 de noviembre de 2026)
 
-El panel ejecutivo muestra la agenda diaria junto a Evolución de Ventas, debajo de los indicadores. El selector comercial de Facturación y Presupuestos filtra también la agenda. La navegación muestra de lunes a viernes; al abrir en fin de semana se presenta el lunes siguiente. La agenda incluye llamadas, reuniones, videollamadas y visitas del CRM, incluidos prospectos, y excluye correos, notas y tareas. Al pulsar una tarjeta con contacto asociado se abre su ficha en Eventos. Si no tiene contacto asociado, incluidos los eventos de prospectos, se abre el detalle de la actividad. El nombre destacado es el creador de la actividad, que puede ser distinto del comercial del cliente.
+La agenda diaria del Panel Corporativo muestra un selector de comercial propio. La navegación muestra de lunes a viernes; al abrir en fin de semana se presenta el lunes siguiente. La agenda incluye llamadas, reuniones, videollamadas y visitas del CRM, incluidos prospectos, y excluye correos, notas y tareas. Al pulsar una tarjeta con contacto asociado se abre su ficha en Eventos. Si no tiene contacto asociado, incluidos los eventos de prospectos, se abre el detalle de la actividad. El nombre destacado es el creador de la actividad, que puede ser distinto del comercial del cliente.
 
-Para actividades de clientes, el filtro incluye registros creados por un perfil con el código seleccionado o asociados a un cliente con ese código. Para prospectos utiliza el propietario. Sin filtro se muestran todas las actividades accesibles. El botón de consulta no permite editar desde este panel. La sección Estado y Alertas se ha eliminado; se conserva Previsión Cierre.
+Para actividades de clientes, el filtro incluye registros creados por un perfil con el código seleccionado o asociados a un cliente con ese código. Para prospectos utiliza el propietario. Sin filtro se muestran todas las actividades accesibles. El botón de consulta no permite editar desde este panel.
 
 Validación: compilación frontend y tipos backend comprobados; las comprobaciones visuales y por usuario deben realizarse en la aplicación local.
 

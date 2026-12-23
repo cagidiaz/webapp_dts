@@ -1,3 +1,4 @@
+import { ExecutiveDailyAgenda } from './components/ExecutiveDailyAgenda';
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
@@ -375,6 +376,7 @@ export function CorporateDashboardPage() {
             )}
           </div>
       )}
+      {data && <ExecutiveDailyAgenda />}
     </div>
   );
 }
