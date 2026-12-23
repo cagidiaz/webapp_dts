@@ -7,6 +7,7 @@ import { formatCurrency, formatPercent } from '../../api/formatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
+import { CorporateFamilyProfitability, type CorporateFamilyMargin } from './components/CorporateFamilyProfitability';
 
 type CorporateSummary = {
   year: number;
@@ -40,6 +41,7 @@ type CorporateProductMargin = {
   marginPct: number | null;
   sales: number | null;
   cost: number | null;
+  families: CorporateFamilyMargin[];
 };
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
@@ -373,6 +375,7 @@ export function CorporateDashboardPage() {
             )}
           </div>
       )}
+      {data && margin?.families && <CorporateFamilyProfitability margins={margin.families} />}
     </div>
   );
 }

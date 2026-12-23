@@ -222,7 +222,19 @@ export class ProductMarginService {
         FROM lines
         HAVING ${page === 1}
       ) ${summaryEnd ? Prisma.sql`
-      SELECT jsonb_build_object('summary', (SELECT to_jsonb(summary) FROM summary)) AS dashboard
+      , family_summary AS (
+        SELECT "familyCode" AS code, sum(profit) AS profit,
+               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+        FROM lines
+        WHERE included AND "familyCode" IN ('DTSTEMP', 'DTSPRES', 'DTSFLOW', 'DTSOTROS')
+        GROUP BY "familyCode"
+      )
+      SELECT jsonb_build_object(
+        'summary', to_jsonb(summary) || jsonb_build_object(
+          'families', coalesce((SELECT jsonb_agg(f ORDER BY f.code) FROM family_summary f), '[]'::jsonb)
+        )
+      ) AS dashboard
+      FROM summary
       ` : Prisma.sql`
       , zero_documents AS (
         SELECT "documentNo", "postingDate", "documentType", "customerName", "externalReference",
