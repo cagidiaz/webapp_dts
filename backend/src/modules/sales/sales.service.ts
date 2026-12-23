@@ -1069,6 +1069,35 @@ export class SalesService {
     };
   }
 
+  async getMonthToDateNetRevenue() {
+    const [result] = await this.prisma.$queryRaw<{
+      current: number | null;
+      previous: number | null;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), periods AS (
+        SELECT 'current' AS period, cutoff FROM today
+        UNION ALL
+        SELECT 'previous', (cutoff - interval '1 year')::date FROM today
+      ), totals AS (
+        SELECT p.period,
+               sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                        ELSE d.total_amount_excl_vat END)::float8 AS net
+        FROM periods p
+        LEFT JOIN public.sales_documents d
+          ON d.posting_date >= date_trunc('month', p.cutoff::timestamp)::date
+         AND d.posting_date <= p.cutoff
+         AND d.document_type IN ('Factura', 'Abono')
+        GROUP BY p.period
+      )
+      SELECT max(net) FILTER (WHERE period = 'current') AS current,
+             max(net) FILTER (WHERE period = 'previous') AS previous
+      FROM totals
+    `;
+    return result;
+  }
+
   async getAverageMonthlyNetRevenue() {
     const [result] = await this.prisma.$queryRaw<{ average: number | null }[]>`
       WITH period AS (

@@ -48,7 +48,7 @@ export class SalesController {
     await this.requireCorporateAccess(req.user?.userId);
     const now = new Date();
     const year = now.getFullYear();
-    const [{ kpis }, overduePortfolio, averageMonthlyNetRevenue] = await Promise.all([
+    const [{ kpis }, overduePortfolio, averageMonthlyNetRevenue, monthlyRevenue] = await Promise.all([
       this.salesService.getSalesBudgetPerformance({
         year,
         months: Array.from({ length: now.getMonth() + 1 }, (_, index) => index + 1),
@@ -57,6 +57,7 @@ export class SalesController {
       }),
       this.salesService.getOverduePortfolio(),
       this.salesService.getAverageMonthlyNetRevenue(),
+      this.salesService.getMonthToDateNetRevenue(),
     ]);
     const portfolioAmount = kpis.carteraVentas + kpis.enviadosFacturar;
     return {
@@ -68,6 +69,7 @@ export class SalesController {
       portfolioToShip: kpis.carteraVentas,
       shippedNotInvoiced: kpis.enviadosFacturar,
       overduePortfolio,
+      monthlyRevenue,
       portfolioCoverage: {
         amount: portfolioAmount,
         averageMonthlyNetRevenue,

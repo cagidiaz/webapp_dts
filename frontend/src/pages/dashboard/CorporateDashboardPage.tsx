@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, Gauge, Package, Percent, Target, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -16,6 +16,7 @@ type CorporateSummary = {
   budgetVariance: number;
   portfolioToShip: number;
   shippedNotInvoiced: number;
+  monthlyRevenue: { current: number | null; previous: number | null };
   overduePortfolio: {
     orders: number;
     lines: number;
@@ -38,6 +39,7 @@ type CorporateProductMargin = {
 };
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
+const signedPercent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const count = new Intl.NumberFormat('es-ES');
 const months = new Intl.NumberFormat('es-ES', { style: 'unit', unit: 'month', unitDisplay: 'long', maximumFractionDigits: 2 });
 const signedCurrency = new Intl.NumberFormat('es-ES', {
@@ -54,7 +56,7 @@ type CardProps = {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-gray-100 bg-[#f5f9fe]/55 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/10 dark:bg-[#20384b]/60">
+    <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
       <div className="flex items-center gap-2">
         <span className="shrink-0 rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -113,6 +115,13 @@ export function CorporateDashboardPage() {
   const margin = productMargin.isError ? null : productMargin.data;
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
+  const monthlyRevenue = data?.monthlyRevenue;
+  const monthlyDifference = monthlyRevenue?.current != null && monthlyRevenue.previous != null
+    ? monthlyRevenue.current - monthlyRevenue.previous
+    : null;
+  const monthlyGrowth = monthlyDifference !== null && monthlyRevenue?.previous != null && monthlyRevenue.previous > 0
+    ? monthlyDifference / monthlyRevenue.previous
+    : null;
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -146,6 +155,25 @@ export function CorporateDashboardPage() {
             }} details={[
               { label: 'Ventas para comparar con presupuesto', value: formatCurrency(data.budgetRevenue) },
             ]} />
+            {monthlyRevenue && (
+              <SummaryCard title="Facturación del mes" icon={TrendingUp}
+                value={monthlyRevenue.current === null ? 'Sin datos' : formatCurrency(monthlyRevenue.current)}
+                help={{
+                  description: 'Mide la facturación desde el primer día del mes hasta hoy, en hora peninsular, según la fecha de registro. Compara con el mismo periodo del año anterior y usa el último día de ese mes si el día de corte no existe.',
+                  formulas: [
+                    'Facturación neta del mes = facturas sin IVA − abonos sin IVA',
+                    'Variación en euros = facturación neta del mes − facturación neta del mismo periodo del año anterior',
+                    'Variación porcentual = variación en euros ÷ facturación neta del mismo periodo del año anterior × 100',
+                    'La variación porcentual requiere una base anterior positiva.',
+                  ],
+                  source: 'Business Central · Facturas y abonos registrados',
+                }}
+                details={[
+                  { label: 'Mismo periodo del año anterior', value: monthlyRevenue.previous === null ? '—' : formatCurrency(monthlyRevenue.previous) },
+                  { label: 'Variación interanual', value: monthlyDifference === null ? '—' : signedCurrency.format(monthlyDifference) },
+                  { label: 'Variación porcentual', value: monthlyGrowth === null ? '—' : signedPercent.format(monthlyGrowth) },
+                ]} />
+            )}
             <SummaryCard title="Presupuesto acumulado" icon={Target}
               value={hasBudget ? formatCurrency(data.budgetToDate) : 'Sin objetivo cargado'}
               help={{

@@ -2,7 +2,7 @@
 
 El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
 
-Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene una transparencia ligera y un desenfoque suave en ambos temas. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
+Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
 ## Acceso desde Ajustes
 
@@ -17,6 +17,7 @@ Los importes usan las reglas del servicio de rendimiento comercial de PULSE con 
 | Indicador | Cálculo y fuente |
 |---|---|
 | Facturación neta | Facturas ordinarias + facturas de anticipo − abonos y devoluciones. Importes sin IVA de documentos registrados en `sales_documents`. Incluye cuentas contables. |
+| Facturación del mes | Suma las facturas sin IVA y resta los abonos sin IVA registrados en `sales_documents`, desde el día 1 hasta hoy en `Europe/Madrid`. La comparación toma el mismo tramo del año anterior y limita el corte al último día del mes en un cambio de año bisiesto. Muestra la diferencia en euros y, cuando el importe anterior es positivo, el porcentaje de variación. Sin documentos valorados en uno de los periodos, queda pendiente la comparación. |
 | Presupuesto comercial acumulado | Suma de `sales_budgets.monthly_budget` de los meses del periodo. Cumplimiento = ventas sin cuentas contables ÷ presupuesto × 100. Desviación = ventas sin cuentas contables − presupuesto. Cuando el objetivo es cero, la tarjeta informa de que no hay objetivo cargado. |
 | Cartera actual | Pendiente de envío + enviado sin facturar. Las líneas activas de `sales_orders` se valoran al precio efectivo de línea, obtenido al dividir el importe de línea entre la cantidad. Los anticipos vivos del mismo cliente se compensan primero con lo enviado sin facturar y después con el pendiente de envío. |
 | Cartera vencida | Cuenta los pedidos distintos con líneas activas de producto pendientes de enviar y fecha de envío anterior a hoy en `Europe/Madrid`. Importe = suma de importe neto de línea × cantidad pendiente ÷ cantidad total, antes de compensar anticipos. Muestra aparte las líneas activas de producto pendientes con fecha nula o anterior a 2000, así como las líneas vencidas sin importe calculable si las hay. Se calcula sobre la cartera actual, sin depender de las fotografías de cierre. |

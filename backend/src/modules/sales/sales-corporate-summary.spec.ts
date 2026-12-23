@@ -26,13 +26,17 @@ describe('Panel Corporativo', () => {
       orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0,
     });
     const getAverageMonthlyNetRevenue = jest.fn().mockResolvedValue(400);
+    const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350 });
     const controller = new SalesController(
-      { getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue } as unknown as SalesService,
+      { getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
       { getYearToDateSummary } as unknown as ProductMarginService,
     );
-    return { controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary, getOverduePortfolio, getAverageMonthlyNetRevenue };
+    return {
+      controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
+    };
   }
 
   it.each(['ADMIN', 'DIRECCION'])('devuelve los agregados para %s con permiso', async role => {
@@ -48,6 +52,7 @@ describe('Panel Corporativo', () => {
       budgetVariance: -50, portfolioToShip: 325, shippedNotInvoiced: 175,
       overduePortfolio: { orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0 },
       portfolioCoverage: { amount: 500, averageMonthlyNetRevenue: 400, months: 1.25 },
+      monthlyRevenue: { current: 320, previous: 350 },
     });
   });
 
@@ -63,13 +68,17 @@ describe('Panel Corporativo', () => {
     { role: 'ADMIN', active: true, canView: false },
     { role: 'DIRECCION', active: false, canView: true },
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
-    const { controller, getSalesBudgetPerformance, getYearToDateSummary, getOverduePortfolio, getAverageMonthlyNetRevenue } = setup(role, active, canView);
+    const {
+      controller, getSalesBudgetPerformance, getYearToDateSummary,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
+    } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     expect(getSalesBudgetPerformance).not.toHaveBeenCalled();
     expect(getYearToDateSummary).not.toHaveBeenCalled();
     expect(getOverduePortfolio).not.toHaveBeenCalled();
     expect(getAverageMonthlyNetRevenue).not.toHaveBeenCalled();
+    expect(getMonthToDateNetRevenue).not.toHaveBeenCalled();
   });
 
   it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {
