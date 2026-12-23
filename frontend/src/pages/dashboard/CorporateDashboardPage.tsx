@@ -3,7 +3,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import apiClient from '../../api/apiClient';
-import { formatCurrency, formatPercent, signedCurrency, signedPercent } from './corporateFormatters';
+import { formatCurrency, formatPercent, signedCurrency } from './corporateFormatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
@@ -56,14 +56,7 @@ type CardProps = {
   icon: LucideIcon;
   value: string;
   help: { description: string; formulas: string[]; source: string };
-  compact?: boolean;
-  details: { label: string; value: ReactNode; tone?: 'positive' | 'negative' | 'neutral' }[];
-};
-
-const detailColors = {
-  positive: 'text-emerald-700 dark:text-emerald-300',
-  negative: 'text-rose-700 dark:text-rose-300',
-  neutral: 'text-dts-primary dark:text-white',
+  details: { label: string; value: ReactNode }[];
 };
 
 function InvalidShipmentDateCount({ lines }: { lines: number }) {
@@ -86,7 +79,7 @@ function InvalidShipmentDateCount({ lines }: { lines: number }) {
   );
 }
 
-function SummaryCard({ title, icon: Icon, value, details, help, compact }: CardProps) {
+function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
     <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
       <div className="flex items-center gap-2">
@@ -103,13 +96,11 @@ function SummaryCard({ title, icon: Icon, value, details, help, compact }: CardP
         />
       </div>
       <p className="mt-2.5 break-words text-[23px]/7 font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
-      <dl className={`border-t border-gray-100 dark:border-white/10 ${compact
-        ? 'mt-2 space-y-0.5 pt-1.5 text-[13px]/4'
-        : 'mt-3 space-y-2 pt-2.5 text-[13px]/5'}`}>
+      <dl className="mt-3 space-y-2 border-t border-gray-100 pt-2.5 text-[13px]/5 dark:border-white/10">
         {details.map(detail => (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={detail.label}>
             <dt className="text-gray-600 dark:text-gray-300">{detail.label}</dt>
-            <dd className={`font-semibold tabular-nums ${detail.tone ? 'whitespace-nowrap' : ''} ${detailColors[detail.tone ?? 'neutral']}`}>{detail.value}</dd>
+            <dd className="font-semibold tabular-nums text-dts-primary dark:text-white">{detail.value}</dd>
           </div>
         ))}
       </dl>
@@ -156,16 +147,6 @@ export function CorporateDashboardPage() {
   const conversion = data?.offerConversion;
   const concentration = data?.customerConcentration;
   const monthlyRevenue = data?.monthlyRevenue;
-  const monthlyDifference = monthlyRevenue?.current != null && monthlyRevenue.previous != null
-    ? monthlyRevenue.current - monthlyRevenue.previous
-    : null;
-  const monthlyGrowth = monthlyDifference !== null && monthlyRevenue?.previous != null && monthlyRevenue.previous > 0
-    ? monthlyDifference / monthlyRevenue.previous
-    : null;
-  const monthlyVariation = monthlyDifference === null ? '—' : [
-    signedCurrency.format(monthlyDifference),
-    monthlyGrowth === null ? '' : `(${signedPercent.format(monthlyGrowth)})`,
-  ].filter(Boolean).join(' ');
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       {summary.isPending && <p role="status" className="text-sm text-gray-600 dark:text-gray-300">Cargando indicadores…</p>}
@@ -193,29 +174,19 @@ export function CorporateDashboardPage() {
               { label: 'Facturación + cuentas', value: formatCurrency(data.netRevenue) },
             ]} />
             {monthlyRevenue && (
-              <SummaryCard compact title="Facturación mes MTD" icon={TrendingUp}
+              <SummaryCard title="Facturación mes MTD" icon={TrendingUp}
                 value={monthlyRevenue.current === null ? 'Sin datos' : formatCurrency(monthlyRevenue.current)}
                 help={{
                   description: 'MTD indica la facturación desde el primer día del mes hasta hoy, en hora peninsular, según la fecha de registro. Compara con el mismo periodo del año anterior y usa el último día de ese mes si el día de corte no existe.',
                   formulas: [
                     'Facturación neta del mes = facturas sin IVA − abonos sin IVA',
                     'Presupuesto del mes = suma de los objetivos comerciales del mes completo, sin prorratear.',
-                    'Variación en euros = facturación neta del mes − facturación neta del mismo periodo del año anterior',
-                    'Variación porcentual = variación en euros ÷ facturación neta del mismo periodo del año anterior × 100',
-                    'La variación porcentual requiere una base anterior positiva.',
                   ],
                   source: 'Business Central · Facturas y abonos registrados. PULSE · Presupuesto comercial',
                 }}
                 details={[
                   { label: 'Presupuesto mes', value: monthlyRevenue.budget == null ? '—' : formatCurrency(monthlyRevenue.budget) },
                   { label: 'Año anterior', value: monthlyRevenue.previous === null ? '—' : formatCurrency(monthlyRevenue.previous) },
-                  {
-                    label: 'Variación',
-                    value: monthlyVariation,
-                    tone: monthlyDifference === null || monthlyDifference === 0
-                      ? 'neutral'
-                      : monthlyDifference > 0 ? 'positive' : 'negative',
-                  },
                 ]} />
             )}
             <SummaryCard title="Presupuesto acumulado" icon={Target}
