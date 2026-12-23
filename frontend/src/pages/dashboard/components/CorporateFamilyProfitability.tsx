@@ -11,10 +11,10 @@ type MarginTotals = {
   marginPct: number | null;
 };
 
-export type CorporateFamilyMargin = MarginTotals & { code: string };
+export type CorporateFamilyMargin = MarginTotals & { code: string; growthPct: number | null };
 export type CorporateSubfamilyMargin = MarginTotals & { familyCode: string; code: string; name: string };
 
-const families = [
+export const corporateProductFamilies = [
   { code: 'DTSTEMP', label: 'Temperatura' },
   { code: 'DTSPRES', label: 'Presión' },
   { code: 'DTSFLOW', label: 'Caudal' },
@@ -42,7 +42,7 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
 }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const values = new Map(margins.map(margin => [margin.code, margin]));
-  const profits = families.map(family => values.get(family.code)?.profit ?? 0);
+  const profits = corporateProductFamilies.map(family => values.get(family.code)?.profit ?? 0);
   const min = Math.min(0, ...profits);
   const max = Math.max(0, ...profits);
   const range = max - min || 1;
@@ -78,7 +78,7 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
         />
       </div>
       <ul className="mt-2 divide-y divide-slate-300/60 dark:divide-white/15">
-        {families.map(family => {
+        {corporateProductFamilies.map(family => {
           const margin = values.get(family.code);
           const profit = margin?.profit ?? 0;
           const negative = profit < 0;
@@ -126,7 +126,7 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
               </button>
             </header>
             <div className="min-h-0 space-y-5 overflow-y-auto p-5">
-              {families.map(family => {
+              {corporateProductFamilies.map(family => {
                 const total = values.get(family.code);
                 const rows = subfamilies.filter(subfamily => subfamily.familyCode === family.code);
                 return (

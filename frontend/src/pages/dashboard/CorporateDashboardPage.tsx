@@ -9,6 +9,7 @@ import { useUIStore } from '../../store/uiStore';
 import {
   CorporateFamilyProfitability, type CorporateFamilyMargin, type CorporateSubfamilyMargin,
 } from './components/CorporateFamilyProfitability';
+import { CorporateGrowthMarginMatrix } from './components/CorporateGrowthMarginMatrix';
 
 type CorporateSummary = {
   year: number;
@@ -370,6 +371,9 @@ export function CorporateDashboardPage() {
                 ]} />
             )}
           </div>
+      )}
+      {data && margin?.families && (
+        <CorporateGrowthMarginMatrix margins={margin.families} averageMarginPct={margin.marginPct} />
       )}
     </div>
   );
