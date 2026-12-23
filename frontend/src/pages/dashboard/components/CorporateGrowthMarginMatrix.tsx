@@ -69,7 +69,7 @@ export function CorporateGrowthMarginMatrix({ margins, averageMarginPct }: {
   }
 
   return (
-    <section aria-labelledby="corporate-growth-margin-title" className="rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
+    <section aria-labelledby="corporate-growth-margin-title" className="row-span-2 flex min-w-0 flex-col rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] sm:col-span-2 xl:col-span-3 dark:border-white/30 dark:bg-[#20384b]/55">
       <header className="flex items-center gap-2">
         <span className="rounded-xl bg-dts-secondary/10 p-2 text-dts-secondary"><ChartScatter size={20} aria-hidden="true" /></span>
         <div>
@@ -96,7 +96,7 @@ export function CorporateGrowthMarginMatrix({ margins, averageMarginPct }: {
               <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-amber-600 dark:border-amber-400" aria-hidden="true" /> Margen medio ponderado {percent(averageMarginPct)}</span>
             )}
           </div>
-          <div className="mt-2 h-72 min-w-0 text-slate-600 dark:text-slate-300">
+          <div className="mt-2 h-72 min-w-0 flex-1 text-slate-600 dark:text-slate-300">
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 24, right: 26, bottom: 20, left: 2 }} accessibilityLayer>
                 <CartesianGrid stroke="currentColor" strokeOpacity={0.2} strokeDasharray="3 4" />

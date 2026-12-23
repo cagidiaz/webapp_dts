@@ -2,7 +2,7 @@
 
 El Panel Corporativo está en `/corporate` y se abre desde el menú lateral. Su encabezado muestra el ejercicio de los datos. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio.
 
-Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. Todas tienen la misma altura, ajustada a la tarjeta con más contenido. Rentabilidad por familia ocupa dos columnas de la cuadrícula cuando hay espacio y una en móvil. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
+Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. Las filas de la cuadrícula tienen la misma altura. Rentabilidad por familia ocupa dos columnas cuando hay espacio y una en móvil. La matriz de crecimiento ocupa tres columnas y dos filas en escritorio, dos columnas en pantallas intermedias y una en móvil. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
 ## Acceso desde Ajustes
 

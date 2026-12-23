@@ -279,6 +279,9 @@ export function CorporateDashboardPage() {
             {margin?.families && (
               <CorporateFamilyProfitability margins={margin.families} subfamilies={margin.subfamilies ?? []} year={data.year} />
             )}
+            {margin?.families && (
+              <CorporateGrowthMarginMatrix margins={margin.families} averageMarginPct={margin.marginPct} />
+            )}
             {overdue && (
               <SummaryCard title="Cartera vencida" icon={CalendarClock}
                 value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}
@@ -371,9 +374,6 @@ export function CorporateDashboardPage() {
                 ]} />
             )}
           </div>
-      )}
-      {data && margin?.families && (
-        <CorporateGrowthMarginMatrix margins={margin.families} averageMarginPct={margin.marginPct} />
       )}
     </div>
   );
