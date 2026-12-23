@@ -2,7 +2,7 @@ import { ChartScatter } from 'lucide-react';
 import {
   CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
 } from 'recharts';
-import { formatCurrency, formatPercent } from '../../../api/formatters';
+import { formatCurrency, formatPercent } from '../corporateFormatters';
 import { InfoPopover } from '../../../components/ui/InfoPopover';
 import { corporateProductFamilies, type CorporateFamilyMargin } from './CorporateFamilyProfitability';
 
@@ -22,7 +22,7 @@ type FamilyPoint = {
   marginPct: number;
 };
 
-const percent = (value: number) => formatPercent(value / 100, 1);
+const percent = (value: number) => formatPercent(value / 100);
 
 function axisDomain(values: number[], minimumPadding: number): [number, number] {
   const minimum = Math.min(...values);
@@ -91,7 +91,7 @@ export function CorporateGrowthMarginMatrix({ margins, averageMarginPct }: {
       {points.length > 0 ? (
         <>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-gray-600 dark:text-gray-300">
-            <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-slate-500 dark:border-slate-400" aria-hidden="true" /> Crecimiento 0 %</span>
+            <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-slate-500 dark:border-slate-400" aria-hidden="true" /> Crecimiento {percent(0)}</span>
             {averageMarginPct !== null && (
               <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-amber-600 dark:border-amber-400" aria-hidden="true" /> Margen medio ponderado {percent(averageMarginPct)}</span>
             )}

@@ -1,7 +1,7 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import { ChartNoAxesCombined, X } from 'lucide-react';
 import { useState } from 'react';
-import { formatCurrency, formatPercent } from '../../../api/formatters';
+import { formatCurrency, formatPercent } from '../corporateFormatters';
 import { InfoPopover } from '../../../components/ui/InfoPopover';
 
 type MarginTotals = {

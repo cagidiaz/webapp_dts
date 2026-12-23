@@ -14,6 +14,8 @@ Un administrador puede activar o desactivar la vista en **Configuración → Ges
 
 ## Indicadores
 
+Las tarjetas, la matriz y el detalle por subfamilia muestran euros sin decimales y porcentajes con un decimal fijo. El redondeo solo afecta a la presentación. Los totales y variaciones se calculan con los valores originales.
+
 Los importes usan las reglas del servicio de rendimiento comercial de PULSE con datos sincronizados de Business Central. La consulta emplea el ejercicio en curso y el límite de fecha del servicio de ventas. Cada tarjeta incluye un icono de información con su fuente, alcance y fórmulas.
 
 | Indicador | Cálculo y fuente |

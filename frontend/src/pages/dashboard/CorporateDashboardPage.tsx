@@ -3,7 +3,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import apiClient from '../../api/apiClient';
-import { formatCurrency, formatPercent } from '../../api/formatters';
+import { formatCurrency, formatPercent, signedCurrency, signedPercent } from './corporateFormatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
@@ -48,13 +48,8 @@ type CorporateProductMargin = {
   subfamilies: CorporateSubfamilyMargin[];
 };
 
-const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
-const signedPercent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const count = new Intl.NumberFormat('es-ES');
 const months = new Intl.NumberFormat('es-ES', { style: 'unit', unit: 'month', unitDisplay: 'long', maximumFractionDigits: 2 });
-const signedCurrency = new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', signDisplay: 'exceptZero',
-});
 
 type CardProps = {
   title: string;
@@ -226,12 +221,12 @@ export function CorporateDashboardPage() {
                 source: 'PULSE · Presupuestos comerciales y documentos de venta de Business Central',
               }}
               details={hasBudget ? [
-                { label: 'Cumplimiento', value: percent.format(data.budgetRevenue / data.budgetToDate) },
+                { label: 'Cumplimiento', value: formatPercent(data.budgetRevenue / data.budgetToDate) },
                 { label: 'Desviación', value: signedCurrency.format(data.budgetVariance) },
               ] : []} />
             {annualProgress && (
               <SummaryCard title="Avance anual" icon={Flag}
-                value={annualProgress.achievedRatio === null ? 'Sin objetivo cargado' : percent.format(annualProgress.achievedRatio)}
+                value={annualProgress.achievedRatio === null ? 'Sin objetivo cargado' : formatPercent(annualProgress.achievedRatio)}
                 help={{
                   description: 'Mide qué parte del objetivo comercial de todo el ejercicio ya se ha alcanzado. Usa las mismas ventas acumuladas sin cuentas contables que Presupuesto acumulado. El porcentaje puede superar el 100 % cuando se rebasa el objetivo.',
                   formulas: [
@@ -274,7 +269,7 @@ export function CorporateDashboardPage() {
                 source: 'Business Central · Movimientos de valor enlazados con facturas y abonos de productos',
               }}
               details={[
-                { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : percent.format(margin.marginPct / 100) },
+                { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : formatPercent(margin.marginPct / 100) },
                 { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
             {margin?.families && (
