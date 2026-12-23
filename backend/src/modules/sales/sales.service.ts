@@ -1069,6 +1069,43 @@ export class SalesService {
     };
   }
 
+  async getCustomerConcentration() {
+    const [result] = await this.prisma.$queryRaw<{
+      topFiveShare: number | null;
+      topFiveAmount: number;
+      customersWithPositiveRevenue: number;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), customer_revenue AS (
+        SELECT nullif(btrim(d.customer_no), '') AS customer_code,
+               sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                        ELSE d.total_amount_excl_vat END) AS net_revenue
+        FROM public.sales_documents d
+        CROSS JOIN today
+        WHERE d.posting_date BETWEEN date_trunc('year', today.cutoff::timestamp)::date AND today.cutoff
+          AND d.document_type IN ('Factura', 'Abono')
+        GROUP BY 1
+      ), top_five AS (
+        SELECT net_revenue
+        FROM customer_revenue
+        WHERE customer_code IS NOT NULL AND net_revenue > 0
+        ORDER BY net_revenue DESC, customer_code
+        LIMIT 5
+      ), totals AS (
+        SELECT sum(net_revenue) AS company_net,
+               count(*) FILTER (WHERE customer_code IS NOT NULL AND net_revenue > 0)::int AS positive_customers,
+               coalesce((SELECT sum(net_revenue) FROM top_five), 0) AS top_five_net
+        FROM customer_revenue
+      )
+      SELECT CASE WHEN company_net > 0 THEN (top_five_net / company_net)::float8 END AS "topFiveShare",
+             round(top_five_net, 2)::float8 AS "topFiveAmount",
+             positive_customers AS "customersWithPositiveRevenue"
+      FROM totals
+    `;
+    return result;
+  }
+
   async getWeightedOffers90Days() {
     const [result] = await this.prisma.$queryRaw<{
       offers: number;

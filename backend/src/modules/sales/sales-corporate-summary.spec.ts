@@ -29,10 +29,13 @@ describe('Panel Corporativo', () => {
     const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350 });
     const getSalesBudgets = jest.fn().mockResolvedValue({ totalSalesBudget: 1200 });
     const getWeightedOffers90Days = jest.fn().mockResolvedValue({ offers: 2, totalAmount: 600, weightedAmount: 225 });
+    const getCustomerConcentration = jest.fn().mockResolvedValue({
+      topFiveShare: 0.4, topFiveAmount: 420, customersWithPositiveRevenue: 12,
+    });
     const controller = new SalesController(
       {
         getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
-        getSalesBudgets, getWeightedOffers90Days,
+        getSalesBudgets, getWeightedOffers90Days, getCustomerConcentration,
       } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
@@ -40,7 +43,8 @@ describe('Panel Corporativo', () => {
     );
     return {
       controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets, getWeightedOffers90Days,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
+      getWeightedOffers90Days, getCustomerConcentration,
     };
   }
 
@@ -61,6 +65,7 @@ describe('Panel Corporativo', () => {
       portfolioCoverage: { amount: 500, averageMonthlyNetRevenue: 400, months: 1.25 },
       monthlyRevenue: { current: 320, previous: 350 },
       weightedOffers: { offers: 2, totalAmount: 600, weightedAmount: 225 },
+      customerConcentration: { topFiveShare: 0.4, topFiveAmount: 420, customersWithPositiveRevenue: 12 },
     });
   });
 
@@ -90,7 +95,8 @@ describe('Panel Corporativo', () => {
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
     const {
       controller, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets, getWeightedOffers90Days,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
+      getWeightedOffers90Days, getCustomerConcentration,
     } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
@@ -101,6 +107,7 @@ describe('Panel Corporativo', () => {
     expect(getMonthToDateNetRevenue).not.toHaveBeenCalled();
     expect(getSalesBudgets).not.toHaveBeenCalled();
     expect(getWeightedOffers90Days).not.toHaveBeenCalled();
+    expect(getCustomerConcentration).not.toHaveBeenCalled();
   });
 
   it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {

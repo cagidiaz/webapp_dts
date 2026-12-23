@@ -1,9 +1,9 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
-import { formatCurrency } from '../../api/formatters';
+import { formatCurrency, formatPercent } from '../../api/formatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
@@ -19,6 +19,7 @@ type CorporateSummary = {
   shippedNotInvoiced: number;
   monthlyRevenue: { current: number | null; previous: number | null };
   weightedOffers: { offers: number; totalAmount: number; weightedAmount: number };
+  customerConcentration: { topFiveShare: number | null; topFiveAmount: number; customersWithPositiveRevenue: number };
   overduePortfolio: {
     orders: number;
     lines: number;
@@ -145,6 +146,7 @@ export function CorporateDashboardPage() {
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
   const weightedOffers = data?.weightedOffers;
+  const concentration = data?.customerConcentration;
   const monthlyRevenue = data?.monthlyRevenue;
   const monthlyDifference = monthlyRevenue?.current != null && monthlyRevenue.previous != null
     ? monthlyRevenue.current - monthlyRevenue.previous
@@ -331,6 +333,24 @@ export function CorporateDashboardPage() {
                 details={[
                   { label: 'Ofertas abiertas a 90 días', value: count.format(weightedOffers.offers) },
                   { label: 'Importe total', value: formatCurrency(weightedOffers.totalAmount) },
+                ]} />
+            )}
+            {concentration && (
+              <SummaryCard title="Concentración de clientes" icon={Users}
+                value={concentration.topFiveShare === null ? 'Sin base de cálculo' : formatPercent(concentration.topFiveShare)}
+                help={{
+                  description: 'Mide qué parte de la facturación neta del ejercicio corresponde a los cinco clientes que más facturan. Primero se descuentan los abonos de cada cliente. Solo entran en la clasificación y en el recuento los clientes identificados con saldo neto positivo.',
+                  formulas: [
+                    'Facturación neta por cliente = facturas sin IVA − abonos sin IVA',
+                    'Importe de los cinco principales = suma de los cinco mayores importes netos positivos',
+                    'Concentración = importe de los cinco principales ÷ facturación neta total de la empresa × 100',
+                    'El porcentaje requiere una facturación neta total positiva.',
+                  ],
+                  source: 'Business Central · Facturas y abonos registrados del ejercicio hasta hoy',
+                }}
+                details={[
+                  { label: 'Importe de los 5 principales', value: formatCurrency(concentration.topFiveAmount) },
+                  { label: 'Clientes con facturación positiva', value: count.format(concentration.customersWithPositiveRevenue) },
                 ]} />
             )}
           </div>
