@@ -69,7 +69,7 @@ export function CorporateGrowthMarginMatrix({ margins, averageMarginPct }: {
   }
 
   return (
-    <section aria-labelledby="corporate-growth-margin-title" className="row-span-2 flex min-w-0 flex-col rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] sm:col-span-2 xl:col-span-3 dark:border-white/30 dark:bg-[#20384b]/55">
+    <section aria-labelledby="corporate-growth-margin-title" className="row-span-2 flex min-w-0 flex-col rounded-2xl border corporate-glass p-4 shadow-sm dark:backdrop-blur-[6px] sm:col-span-2 xl:col-span-3 dark:border-white/30 dark:bg-[#20384b]/55">
       <header className="flex items-center gap-2">
         <span className="rounded-xl bg-dts-secondary/10 p-2 text-dts-secondary"><ChartScatter size={20} aria-hidden="true" /></span>
         <div>

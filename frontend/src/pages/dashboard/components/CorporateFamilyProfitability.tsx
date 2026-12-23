@@ -49,7 +49,7 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
   const zero = -min / range * 100;
 
   return (
-    <section aria-labelledby="corporate-family-title" className="relative min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] sm:col-span-2 dark:border-white/30 dark:bg-[#20384b]/55">
+    <section aria-labelledby="corporate-family-title" className="relative min-w-0 rounded-2xl border corporate-glass p-4 shadow-sm dark:backdrop-blur-[6px] sm:col-span-2 dark:border-white/30 dark:bg-[#20384b]/55">
       <button
         type="button"
         aria-label="Ver rentabilidad por subfamilia"

@@ -12,6 +12,8 @@ import {
 } from './components/CorporateFamilyProfitability';
 import { CorporateGrowthMarginMatrix } from './components/CorporateGrowthMarginMatrix';
 
+import './corporate-glass.css';
+
 type CorporateSummary = {
   year: number;
   netRevenue: number;
@@ -91,7 +93,7 @@ function InvalidShipmentDateCount({ lines }: { lines: number }) {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
+    <section className="min-w-0 rounded-2xl border corporate-glass p-4 shadow-sm dark:backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
       <div className="flex items-center gap-2">
         <span className="shrink-0 rounded-xl bg-dts-secondary/10 p-2 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -158,7 +160,7 @@ export function CorporateDashboardPage() {
   const concentration = data?.customerConcentration;
   const monthlyRevenue = data?.monthlyRevenue;
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+    <div className="corporate-dashboard mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       {summary.isPending && <p role="status" className="text-sm text-gray-600 dark:text-gray-300">Cargando indicadores…</p>}
       {summary.isError && (
         <div role="alert" className="rounded-2xl border border-gray-200 p-4 text-sm dark:border-white/10">
