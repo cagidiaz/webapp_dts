@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChartNoAxesCombined, Euro, Package, Percent, Target, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, Package, Percent, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -16,6 +16,13 @@ type CorporateSummary = {
   budgetVariance: number;
   portfolioToShip: number;
   shippedNotInvoiced: number;
+  overduePortfolio: {
+    orders: number;
+    lines: number;
+    amount: number;
+    linesWithoutValidDate: number;
+    linesWithoutAmount: number;
+  };
 };
 
 type CorporateProductMargin = {
@@ -26,6 +33,7 @@ type CorporateProductMargin = {
 };
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
+const count = new Intl.NumberFormat('es-ES');
 const signedCurrency = new Intl.NumberFormat('es-ES', {
   style: 'currency', currency: 'EUR', signDisplay: 'exceptZero',
 });
@@ -97,6 +105,7 @@ export function CorporateDashboardPage() {
   const data = summary.isError ? undefined : summary.data;
   const hasBudget = !!data && data.budgetToDate > 0;
   const margin = productMargin.isError ? null : productMargin.data;
+  const overdue = data?.overduePortfolio;
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -176,6 +185,27 @@ export function CorporateDashboardPage() {
                 { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : percent.format(margin.marginPct / 100) },
                 { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
+            {overdue && (
+              <SummaryCard title="Cartera vencida" icon={CalendarClock}
+                value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}
+                help={{
+                  description: 'Cuenta los pedidos activos con líneas de producto pendientes de enviar cuya fecha de envío en Business Central es anterior a hoy, en hora peninsular. Las líneas sin fecha o con fecha anterior al año 2000 se muestran aparte. El indicador utiliza el envío previsto actual. Las entregas en plazo se medirán con la fecha comprometida y la expedición real.',
+                  formulas: [
+                    'Pedidos vencidos = pedidos distintos con al menos una línea pendiente y vencida',
+                    'Importe vencido = suma de importe neto de línea × cantidad pendiente de enviar ÷ cantidad total',
+                    'El importe se calcula antes de compensar anticipos y solo suma líneas valorables.',
+                  ],
+                  source: 'Business Central · Líneas activas de pedidos de venta',
+                }}
+                details={[
+                  { label: 'Importe vencido', value: formatCurrency(overdue.amount) },
+                  { label: 'Líneas vencidas', value: count.format(overdue.lines) },
+                  { label: 'Líneas sin fecha válida', value: count.format(overdue.linesWithoutValidDate) },
+                  ...(overdue.linesWithoutAmount > 0
+                    ? [{ label: 'Líneas vencidas sin importe calculable', value: count.format(overdue.linesWithoutAmount) }]
+                    : []),
+                ]} />
+            )}
           </div>
       )}
     </div>

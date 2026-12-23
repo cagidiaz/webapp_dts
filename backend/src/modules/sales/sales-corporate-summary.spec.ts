@@ -22,13 +22,16 @@ describe('Panel Corporativo', () => {
       rows: [{ customerName: 'Cliente ficticio' }],
     });
     const getYearToDateSummary = jest.fn().mockResolvedValue({ profit: 250, marginPct: 25 });
+    const getOverduePortfolio = jest.fn().mockResolvedValue({
+      orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0,
+    });
     const controller = new SalesController(
-      { getSalesBudgetPerformance } as unknown as SalesService,
+      { getSalesBudgetPerformance, getOverduePortfolio } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
       { getYearToDateSummary } as unknown as ProductMarginService,
     );
-    return { controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary };
+    return { controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary, getOverduePortfolio };
   }
 
   it.each(['ADMIN', 'DIRECCION'])('devuelve los agregados para %s con permiso', async role => {
@@ -42,6 +45,7 @@ describe('Panel Corporativo', () => {
     expect(result).toEqual({
       year: expect.any(Number), netRevenue: 1050, budgetToDate: 1000, budgetRevenue: 950,
       budgetVariance: -50, portfolioToShip: 325, shippedNotInvoiced: 175,
+      overduePortfolio: { orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0 },
     });
   });
 
@@ -50,11 +54,12 @@ describe('Panel Corporativo', () => {
     { role: 'ADMIN', active: true, canView: false },
     { role: 'DIRECCION', active: false, canView: true },
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
-    const { controller, getSalesBudgetPerformance, getYearToDateSummary } = setup(role, active, canView);
+    const { controller, getSalesBudgetPerformance, getYearToDateSummary, getOverduePortfolio } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     expect(getSalesBudgetPerformance).not.toHaveBeenCalled();
     expect(getYearToDateSummary).not.toHaveBeenCalled();
+    expect(getOverduePortfolio).not.toHaveBeenCalled();
   });
 
   it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {

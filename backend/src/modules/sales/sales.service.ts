@@ -1069,6 +1069,35 @@ export class SalesService {
     };
   }
 
+  async getOverduePortfolio() {
+    const [portfolio] = await this.prisma.$queryRaw<{
+      orders: number;
+      lines: number;
+      amount: number;
+      linesWithoutValidDate: number;
+      linesWithoutAmount: number;
+    }[]>`
+      WITH pending AS (
+        SELECT document_number,
+               shipment_date >= DATE '2000-01-01'
+                 AND shipment_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS overdue,
+               shipment_date IS NULL OR shipment_date < DATE '2000-01-01' AS invalid_date,
+               CASE WHEN quantity > 0 THEN line_amount * outstanding_quantity / quantity END AS amount
+        FROM public.sales_orders
+        WHERE is_active = true
+          AND type = 'Item'
+          AND outstanding_quantity > 0
+      )
+      SELECT count(DISTINCT document_number) FILTER (WHERE overdue)::int AS orders,
+             count(*) FILTER (WHERE overdue)::int AS lines,
+             coalesce(round(sum(amount) FILTER (WHERE overdue), 2), 0)::float8 AS amount,
+             count(*) FILTER (WHERE invalid_date)::int AS "linesWithoutValidDate",
+             count(*) FILTER (WHERE overdue AND amount IS NULL)::int AS "linesWithoutAmount"
+      FROM pending
+    `;
+    return portfolio;
+  }
+
   async getSalesBudgetEvolution(filters: {
     year: number;
     salespersonCode?: string;
