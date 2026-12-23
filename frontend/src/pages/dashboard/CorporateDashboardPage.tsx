@@ -56,12 +56,12 @@ type CardProps = {
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-5 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
+    <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
       <div className="flex items-center gap-2">
-        <span className="shrink-0 rounded-xl bg-dts-secondary/10 p-2.5 text-dts-secondary">
+        <span className="shrink-0 rounded-xl bg-dts-secondary/10 p-2 text-dts-secondary">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-dts-primary dark:text-gray-100" title={title}>
+        <h2 className="min-w-0 flex-1 truncate text-[13px]/5 font-semibold text-dts-primary dark:text-gray-100" title={title}>
           {title}
         </h2>
         <InfoPopover
@@ -70,8 +70,8 @@ function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
           {...help}
         />
       </div>
-      <p className="mt-4 break-words text-2xl font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
-      <dl className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-sm dark:border-white/10">
+      <p className="mt-2.5 break-words text-[23px]/7 font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
+      <dl className="mt-3 space-y-2 border-t border-gray-100 pt-2.5 text-[13px]/5 dark:border-white/10">
         {details.map(detail => (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={detail.label}>
             <dt className="text-gray-600 dark:text-gray-300">{detail.label}</dt>

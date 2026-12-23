@@ -2,7 +2,7 @@
 
 El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
 
-Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
+Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
 ## Acceso desde Ajustes
 
