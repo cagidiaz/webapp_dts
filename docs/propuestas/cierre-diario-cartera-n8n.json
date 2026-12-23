@@ -1,0 +1,63 @@
+{
+  "name": "Plantilla · Cierre diario de cartera de pedidos",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 17 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "0282ac03-73b3-4ee2-8041-b8d03907c901",
+      "name": "Cierre de lunes a viernes a las 17:15",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT order_history.capture_sales_order_daily_snapshot_v1('EUR', true) AS resultado;",
+        "options": {
+          "queryBatching": "transaction"
+        }
+      },
+      "id": "0282ac03-73b3-4ee2-8041-b8d03907c911",
+      "name": "Guardar fotografía diaria",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Cierre de lunes a viernes a las 17:15": {
+      "main": [
+        [
+          {
+            "node": "Guardar fotografía diaria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  }
+}
