@@ -282,6 +282,7 @@ export function CorporateDashboardPage() {
                 { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : percent.format(margin.marginPct / 100) },
                 { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
+            {margin?.families && <CorporateFamilyProfitability margins={margin.families} />}
             {overdue && (
               <SummaryCard title="Cartera vencida" icon={CalendarClock}
                 value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}
@@ -375,7 +376,6 @@ export function CorporateDashboardPage() {
             )}
           </div>
       )}
-      {data && margin?.families && <CorporateFamilyProfitability margins={margin.families} />}
     </div>
   );
 }
