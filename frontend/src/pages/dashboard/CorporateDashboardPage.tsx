@@ -19,6 +19,7 @@ type CorporateSummary = {
   shippedNotInvoiced: number;
   monthlyRevenue: { current: number | null; previous: number | null };
   weightedOffers: { offers: number; totalAmount: number; weightedAmount: number };
+  offerConversion: { won: number; lost: number; rate: number | null };
   customerConcentration: { topFiveShare: number | null; topFiveAmount: number; customersWithPositiveRevenue: number };
   overduePortfolio: {
     orders: number;
@@ -146,6 +147,7 @@ export function CorporateDashboardPage() {
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
   const weightedOffers = data?.weightedOffers;
+  const conversion = data?.offerConversion;
   const concentration = data?.customerConcentration;
   const monthlyRevenue = data?.monthlyRevenue;
   const monthlyDifference = monthlyRevenue?.current != null && monthlyRevenue.previous != null
@@ -333,6 +335,22 @@ export function CorporateDashboardPage() {
                 details={[
                   { label: 'Ofertas abiertas a 90 días', value: count.format(weightedOffers.offers) },
                   { label: 'Importe total', value: formatCurrency(weightedOffers.totalAmount) },
+                ]} />
+            )}
+            {conversion && (
+              <SummaryCard title="Conversión de ofertas" icon={Target}
+                value={conversion.rate === null ? 'Sin ofertas resueltas' : formatPercent(conversion.rate)}
+                help={{
+                  description: 'Mide qué proporción de las ofertas resueltas se ha ganado. Toma las ofertas emitidas desde el inicio del ejercicio hasta hoy, en hora peninsular, y usa su estado actual en el CRM. Quedan fuera las ofertas abiertas, las aceptadas sin marcar como ganadas y las que no tienen estado.',
+                  formulas: [
+                    'Ofertas resueltas = ofertas ganadas + ofertas perdidas',
+                    'Conversión = ofertas ganadas ÷ ofertas resueltas × 100',
+                  ],
+                  source: 'Business Central · Fecha de oferta. PULSE CRM · Estado actual del seguimiento',
+                }}
+                details={[
+                  { label: 'Ofertas ganadas', value: count.format(conversion.won) },
+                  { label: 'Ofertas perdidas', value: count.format(conversion.lost) },
                 ]} />
             )}
             {concentration && (

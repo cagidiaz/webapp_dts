@@ -1106,6 +1106,31 @@ export class SalesService {
     return result;
   }
 
+  async getOfferConversion() {
+    const [result] = await this.prisma.$queryRaw<{
+      won: number;
+      lost: number;
+      rate: number | null;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), outcomes AS (
+        SELECT lower(btrim(f.estado_oferta)) AS state
+        FROM public.sales_quotes q
+        JOIN public.crm_offer_followups f USING (document_no)
+        CROSS JOIN today
+        WHERE q.document_date BETWEEN date_trunc('year', today.cutoff::timestamp)::date AND today.cutoff
+      ), totals AS (
+        SELECT count(*) FILTER (WHERE state = 'ganada')::int AS won,
+               count(*) FILTER (WHERE state = 'perdida')::int AS lost
+        FROM outcomes
+      )
+      SELECT won, lost, won::float8 / nullif(won + lost, 0) AS rate
+      FROM totals
+    `;
+    return result;
+  }
+
   async getWeightedOffers90Days() {
     const [result] = await this.prisma.$queryRaw<{
       offers: number;

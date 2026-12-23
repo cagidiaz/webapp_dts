@@ -32,10 +32,11 @@ describe('Panel Corporativo', () => {
     const getCustomerConcentration = jest.fn().mockResolvedValue({
       topFiveShare: 0.4, topFiveAmount: 420, customersWithPositiveRevenue: 12,
     });
+    const getOfferConversion = jest.fn().mockResolvedValue({ won: 3, lost: 2, rate: 0.6 });
     const controller = new SalesController(
       {
         getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
-        getSalesBudgets, getWeightedOffers90Days, getCustomerConcentration,
+        getSalesBudgets, getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
       } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
@@ -44,7 +45,7 @@ describe('Panel Corporativo', () => {
     return {
       controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary,
       getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
-      getWeightedOffers90Days, getCustomerConcentration,
+      getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
     };
   }
 
@@ -66,6 +67,7 @@ describe('Panel Corporativo', () => {
       monthlyRevenue: { current: 320, previous: 350 },
       weightedOffers: { offers: 2, totalAmount: 600, weightedAmount: 225 },
       customerConcentration: { topFiveShare: 0.4, topFiveAmount: 420, customersWithPositiveRevenue: 12 },
+      offerConversion: { won: 3, lost: 2, rate: 0.6 },
     });
   });
 
@@ -96,7 +98,7 @@ describe('Panel Corporativo', () => {
     const {
       controller, getSalesBudgetPerformance, getYearToDateSummary,
       getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
-      getWeightedOffers90Days, getCustomerConcentration,
+      getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
     } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
@@ -108,6 +110,7 @@ describe('Panel Corporativo', () => {
     expect(getSalesBudgets).not.toHaveBeenCalled();
     expect(getWeightedOffers90Days).not.toHaveBeenCalled();
     expect(getCustomerConcentration).not.toHaveBeenCalled();
+    expect(getOfferConversion).not.toHaveBeenCalled();
   });
 
   it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {

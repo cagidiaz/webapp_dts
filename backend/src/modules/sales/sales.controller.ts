@@ -50,7 +50,7 @@ export class SalesController {
     const year = now.getFullYear();
     const [
       { kpis }, overduePortfolio, averageMonthlyNetRevenue, monthlyRevenue, { totalSalesBudget },
-      weightedOffers, customerConcentration,
+      weightedOffers, customerConcentration, offerConversion,
     ] = await Promise.all([
       this.salesService.getSalesBudgetPerformance({
         year,
@@ -64,6 +64,7 @@ export class SalesController {
       this.salesService.getSalesBudgets(year),
       this.salesService.getWeightedOffers90Days(),
       this.salesService.getCustomerConcentration(),
+      this.salesService.getOfferConversion(),
     ]);
     const portfolioAmount = kpis.carteraVentas + kpis.enviadosFacturar;
     return {
@@ -83,6 +84,7 @@ export class SalesController {
       monthlyRevenue,
       weightedOffers,
       customerConcentration,
+      offerConversion,
       portfolioCoverage: {
         amount: portfolioAmount,
         averageMonthlyNetRevenue,
