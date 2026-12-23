@@ -51,7 +51,13 @@ type CardProps = {
   icon: LucideIcon;
   value: string;
   help: { description: string; formulas: string[]; source: string };
-  details: { label: string; value: string }[];
+  details: { label: string; value: string; tone?: 'positive' | 'negative' | 'neutral' }[];
+};
+
+const detailColors = {
+  positive: 'text-emerald-700 dark:text-emerald-300',
+  negative: 'text-rose-700 dark:text-rose-300',
+  neutral: 'text-dts-primary dark:text-white',
 };
 
 function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
@@ -75,7 +81,7 @@ function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
         {details.map(detail => (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={detail.label}>
             <dt className="text-gray-600 dark:text-gray-300">{detail.label}</dt>
-            <dd className="font-semibold tabular-nums text-dts-primary dark:text-white">{detail.value}</dd>
+            <dd className={`font-semibold tabular-nums ${detail.tone ? 'whitespace-nowrap' : ''} ${detailColors[detail.tone ?? 'neutral']}`}>{detail.value}</dd>
           </div>
         ))}
       </dl>
@@ -122,6 +128,10 @@ export function CorporateDashboardPage() {
   const monthlyGrowth = monthlyDifference !== null && monthlyRevenue?.previous != null && monthlyRevenue.previous > 0
     ? monthlyDifference / monthlyRevenue.previous
     : null;
+  const monthlyVariation = monthlyDifference === null ? '—' : [
+    signedCurrency.format(monthlyDifference),
+    monthlyGrowth === null ? '' : `(${signedPercent.format(monthlyGrowth)})`,
+  ].filter(Boolean).join(' ');
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -169,9 +179,14 @@ export function CorporateDashboardPage() {
                   source: 'Business Central · Facturas y abonos registrados',
                 }}
                 details={[
-                  { label: 'Mismo periodo del año anterior', value: monthlyRevenue.previous === null ? '—' : formatCurrency(monthlyRevenue.previous) },
-                  { label: 'Variación interanual', value: monthlyDifference === null ? '—' : signedCurrency.format(monthlyDifference) },
-                  { label: 'Variación porcentual', value: monthlyGrowth === null ? '—' : signedPercent.format(monthlyGrowth) },
+                  { label: 'Año anterior', value: monthlyRevenue.previous === null ? '—' : formatCurrency(monthlyRevenue.previous) },
+                  {
+                    label: 'Variación interanual',
+                    value: monthlyVariation,
+                    tone: monthlyDifference === null || monthlyDifference === 0
+                      ? 'neutral'
+                      : monthlyDifference > 0 ? 'positive' : 'negative',
+                  },
                 ]} />
             )}
             <SummaryCard title="Presupuesto acumulado" icon={Target}
