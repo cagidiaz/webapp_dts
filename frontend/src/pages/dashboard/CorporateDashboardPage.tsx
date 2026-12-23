@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, Package, Percent, Target, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, Gauge, Package, Percent, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -23,6 +23,11 @@ type CorporateSummary = {
     linesWithoutValidDate: number;
     linesWithoutAmount: number;
   };
+  portfolioCoverage: {
+    amount: number;
+    averageMonthlyNetRevenue: number | null;
+    months: number | null;
+  };
 };
 
 type CorporateProductMargin = {
@@ -34,6 +39,7 @@ type CorporateProductMargin = {
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat('es-ES');
+const months = new Intl.NumberFormat('es-ES', { style: 'unit', unit: 'month', unitDisplay: 'long', maximumFractionDigits: 2 });
 const signedCurrency = new Intl.NumberFormat('es-ES', {
   style: 'currency', currency: 'EUR', signDisplay: 'exceptZero',
 });
@@ -106,6 +112,7 @@ export function CorporateDashboardPage() {
   const hasBudget = !!data && data.budgetToDate > 0;
   const margin = productMargin.isError ? null : productMargin.data;
   const overdue = data?.overduePortfolio;
+  const coverage = data?.portfolioCoverage;
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -204,6 +211,24 @@ export function CorporateDashboardPage() {
                   ...(overdue.linesWithoutAmount > 0
                     ? [{ label: 'Líneas vencidas sin importe calculable', value: count.format(overdue.linesWithoutAmount) }]
                     : []),
+                ]} />
+            )}
+            {coverage && (
+              <SummaryCard title="Cobertura de cartera" icon={Gauge}
+                value={coverage.months === null ? 'Sin base de cálculo' : months.format(coverage.months)}
+                help={{
+                  description: 'Estima a cuántos meses de facturación equivale la cartera actual, tras compensar anticipos. Usa los últimos tres meses naturales completos en hora peninsular y sus documentos registrados por fecha contable. Es una referencia de volumen. Las fechas reales de facturación dependen de cada pedido.',
+                  formulas: [
+                    'Media mensual = (facturas sin IVA − abonos sin IVA de los tres meses completos) ÷ 3',
+                    'Cobertura en meses = cartera actual ÷ facturación neta mensual media',
+                    'La cobertura requiere registros de los tres meses y una media positiva.',
+                  ],
+                  source: 'Business Central · Pedidos activos, facturas, anticipos y abonos registrados',
+                }}
+                details={[
+                  { label: 'Cartera actual', value: formatCurrency(coverage.amount) },
+                  { label: 'Facturación media mensual', value: coverage.averageMonthlyNetRevenue === null
+                    ? 'Sin datos de los tres meses' : formatCurrency(coverage.averageMonthlyNetRevenue) },
                 ]} />
             )}
           </div>

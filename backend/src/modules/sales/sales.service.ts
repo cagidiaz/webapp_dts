@@ -1069,6 +1069,26 @@ export class SalesService {
     };
   }
 
+  async getAverageMonthlyNetRevenue() {
+    const [result] = await this.prisma.$queryRaw<{ average: number | null }[]>`
+      WITH period AS (
+        SELECT date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS end_date
+      )
+      SELECT CASE
+               WHEN count(DISTINCT date_trunc('month', d.posting_date::timestamp))
+                    FILTER (WHERE d.total_amount_excl_vat IS NOT NULL) = 3
+               THEN (sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                              ELSE d.total_amount_excl_vat END) / 3)::float8
+             END AS average
+      FROM public.sales_documents d
+      CROSS JOIN period
+      WHERE d.posting_date >= period.end_date - interval '3 months'
+        AND d.posting_date < period.end_date
+        AND d.document_type IN ('Factura', 'Abono')
+    `;
+    return result.average;
+  }
+
   async getOverduePortfolio() {
     const [portfolio] = await this.prisma.$queryRaw<{
       orders: number;
