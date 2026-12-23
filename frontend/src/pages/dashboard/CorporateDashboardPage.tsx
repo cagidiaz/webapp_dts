@@ -1,7 +1,7 @@
 import { ExecutiveDailyAgenda } from './components/ExecutiveDailyAgenda';
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, ClipboardCheck, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, ClipboardCheck, Euro, FileText, Flag, Gauge, Package, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import apiClient from '../../api/apiClient';
 import { formatCurrency, formatPercent, signedCurrency } from './corporateFormatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
@@ -260,27 +260,6 @@ export function CorporateDashboardPage() {
                 { label: 'Pendiente de envío', value: formatCurrency(data.portfolioToShip) },
                 { label: 'Enviado sin facturar', value: formatCurrency(data.shippedNotInvoiced) },
               ]} />
-            <SummaryCard title="Margen de productos" icon={Percent}
-              value={productMargin.isPending ? 'Calculando…' : productMargin.isError ? 'No disponible'
-                : margin?.marginPct == null ? 'Sin datos' : formatPercent(margin.marginPct / 100)}
-              help={{
-                description: 'Mide la rentabilidad acumulada de las líneas de producto con venta y coste disponibles. Incluye los abonos y el coste de las líneas con cantidad distinta de cero y venta a cero. Excluye anticipos y líneas de cuentas contables. Es provisional hasta validar los ajustes de coste de Business Central.',
-                formulas: [
-                  'Margen en euros = ventas netas de producto − coste real de producto',
-                  'Margen porcentual = margen en euros ÷ ventas netas de producto × 100',
-                ],
-                source: 'Business Central · Movimientos de valor enlazados con facturas y abonos de productos',
-              }}
-              details={[
-                { label: 'Margen en euros', value: margin?.profit == null ? '—' : formatCurrency(margin.profit) },
-                { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
-              ]} />
-            {margin?.families && (
-              <CorporateFamilyProfitability margins={margin.families} subfamilies={margin.subfamilies ?? []} year={data.year} />
-            )}
-            {margin?.families && (
-              <CorporateGrowthMarginMatrix margins={margin.families} averageMarginPct={margin.marginPct} />
-            )}
             {overdue && (
               <SummaryCard title="Cartera vencida" icon={CalendarClock}
                 value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}
@@ -303,6 +282,19 @@ export function CorporateDashboardPage() {
                     ? [{ label: 'Líneas vencidas sin importe calculable', value: count.format(overdue.linesWithoutAmount) }]
                     : []),
                 ]} />
+            )}
+            {margin?.families ? (
+              <>
+                <CorporateFamilyProfitability total={margin} margins={margin.families} subfamilies={margin.subfamilies ?? []} year={data.year} />
+                <CorporateGrowthMarginMatrix margins={margin.families} averageMarginPct={margin.marginPct} />
+              </>
+            ) : (
+              <section className="corporate-glass min-w-0 rounded-2xl border p-4 shadow-sm sm:col-span-2 dark:border-white/30 dark:bg-[#20384b]/55 dark:backdrop-blur-[6px]">
+                <h2 className="text-sm font-bold text-dts-primary dark:text-white">Rentabilidad por familia</h2>
+                <p role="status" className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  {productMargin.isPending ? 'Calculando…' : productMargin.isError ? 'No disponible' : 'Sin datos'}
+                </p>
+              </section>
             )}
             {coverage && (
               <SummaryCard title="Cobertura de backlog" icon={Gauge}

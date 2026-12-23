@@ -20,7 +20,7 @@ El tema claro combina azul grisáceo, blanco y turquesa. El oscuro usa azul petr
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
 | [**Inicio y Panel Comercial**](01_dashboards/dashboard.md) | `/dashboard` | `DashboardPage`, `SalesDashboard.tsx` | Acceso según rol, objetivos de ventas y agenda semanal. |
-| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Fondos compartidos en ambos temas. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, margen de productos en porcentaje y euros, cobertura de backlog por colores, cobertura estimada del presupuesto anual, rentabilidad por familia y agenda diaria. |
+| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Fondos compartidos en ambos temas. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, cobertura de backlog por colores, cobertura estimada del presupuesto anual, rentabilidad por familia con margen total en euros y porcentaje y agenda diaria. |
 
 ---
 

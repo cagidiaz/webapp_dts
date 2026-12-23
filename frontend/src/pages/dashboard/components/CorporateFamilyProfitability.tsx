@@ -35,7 +35,8 @@ function MarginCells({ totals }: { totals: MarginTotals }) {
   );
 }
 
-export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
+export function CorporateFamilyProfitability({ total, margins, subfamilies, year }: {
+  total: { profit: number | null; marginPct: number | null };
   margins: CorporateFamilyMargin[];
   subfamilies: CorporateSubfamilyMargin[];
   year: number;
@@ -69,15 +70,16 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
         <InfoPopover
           title="Rentabilidad por familia"
           className="relative z-20 ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:text-dts-secondary! focus-visible:text-dts-secondary! focus-visible:ring-2 focus-visible:ring-dts-secondary"
-          description="Compara las cuatro familias de producto de primer nivel que usa PULSE. La longitud de la barra representa el margen en euros. A su lado se muestra el porcentaje sobre las ventas netas de cada familia. Las pérdidas aparecen a la izquierda del cero. Los datos se calculan con el mismo alcance y periodo que la tarjeta Margen de productos."
+          description="Compara las cuatro familias de producto de primer nivel que usa PULSE. La longitud de la barra representa el margen en euros. A su lado se muestra el porcentaje sobre las ventas netas de cada familia. Las pérdidas aparecen a la izquierda del cero. El total recoge el margen de todos los artículos del ejercicio hasta hoy. Incluye abonos y costes de artículos con venta a cero. Excluye anticipos y cuentas contables. Es provisional hasta validar los ajustes de coste."
           formulas={[
             'Margen en euros = suma de ventas netas − suma del coste real',
             'Margen porcentual = margen en euros ÷ ventas netas de la familia × 100',
+            'Porcentaje total = margen total de productos ÷ ventas netas totales de productos × 100',
           ]}
           source="Business Central · Movimientos de valor de productos. PULSE · Clasificación de familias"
         />
       </div>
-      <ul className="mt-2 divide-y divide-slate-300/60 dark:divide-white/15">
+      <ul className="mt-1 divide-y divide-slate-300/60 dark:divide-white/15">
         {corporateProductFamilies.map(family => {
           const margin = values.get(family.code);
           const profit = margin?.profit ?? 0;
@@ -85,7 +87,7 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
           const barStart = (Math.min(0, profit) - min) / range * 100;
           const barWidth = Math.abs(profit) / range * 100;
           return (
-            <li key={family.code} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_auto]">
+            <li key={family.code} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-px sm:grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_auto]">
               <span className="text-[13px]/5 font-medium text-dts-primary dark:text-white">{family.label}</span>
               <span aria-hidden="true" className="relative order-last col-span-2 h-2 rounded-full bg-slate-300/50 sm:order-none sm:col-span-1 dark:bg-white/10">
                 {min < 0 && max > 0 && (
@@ -107,6 +109,13 @@ export function CorporateFamilyProfitability({ margins, subfamilies, year }: {
           );
         })}
       </ul>
+      <div className="flex items-baseline justify-between gap-3 border-t border-slate-400/70 pt-1 text-[13px]/5 font-bold text-dts-primary dark:border-white/30 dark:text-white">
+        <span>Total</span>
+        <span className="grid grid-cols-[minmax(5.5rem,auto)_3.75rem] gap-2 text-right whitespace-nowrap tabular-nums">
+          <span>{total.profit == null ? '—' : formatCurrency(total.profit)}</span>
+          <span>{total.marginPct == null ? '—' : formatPercent(total.marginPct / 100)}</span>
+        </span>
+      </div>
       <Dialog open={detailOpen} onClose={setDetailOpen} className="relative z-50">
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
