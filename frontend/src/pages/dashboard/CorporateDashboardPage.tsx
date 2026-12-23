@@ -178,12 +178,16 @@ export function CorporateDashboardPage() {
       )}
       {data && (
           <div className="grid auto-rows-fr items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard title="Facturación neta" icon={Euro} value={formatCurrency(data.netRevenue)} help={{
-              description: 'Mide la facturación registrada desde el inicio del ejercicio. Incluye cuentas contables y facturas de anticipo, sin IVA.',
-              formulas: ['Facturación neta = facturas ordinarias + facturas de anticipo − abonos y devoluciones'],
+            <SummaryCard title="Facturación ítems YTD" icon={Euro} value={formatCurrency(data.budgetRevenue)} help={{
+              description: 'Acumulado del 1 de enero a hoy (YTD), sin IVA. La cifra principal se usa para comparar las ventas de artículos con el presupuesto comercial.',
+              formulas: [
+                'Ítems = artículos facturados − artículos abonados',
+                'Si el saldo de artículos no es positivo, se usa la facturación neta menos las cuentas contables, sin descontar las cuentas 438.',
+                'Facturación + cuentas = facturas ordinarias + facturas de anticipo − abonos y devoluciones',
+              ],
               source: 'Business Central · Facturas y abonos registrados',
             }} details={[
-              { label: 'Ventas para comparar con presupuesto', value: formatCurrency(data.budgetRevenue) },
+              { label: 'Facturación + cuentas', value: formatCurrency(data.netRevenue) },
             ]} />
             {monthlyRevenue && (
               <SummaryCard title="Facturación del mes" icon={TrendingUp}
