@@ -1,7 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency, formatPercent } from '../../api/formatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
@@ -132,14 +131,16 @@ export function CorporateDashboardPage() {
     staleTime: 5 * 60_000,
   });
 
+  const year = summary.data?.year ?? new Date().getFullYear();
+
   useEffect(() => {
     setPageInfo({
       title: 'Panel Corporativo',
-      subtitle: 'Dirección General',
+      subtitle: `Ejercicio ${year}`,
       icon: <ChartNoAxesCombined size={20} />,
     });
     return () => setPageInfo({ title: '', subtitle: '', icon: null });
-  }, [setPageInfo]);
+  }, [setPageInfo, year]);
 
   const status = (summary.error as { response?: { status?: number } } | null)?.response?.status;
   const data = summary.isError ? undefined : summary.data;
@@ -164,17 +165,6 @@ export function CorporateDashboardPage() {
   ].filter(Boolean).join(' ');
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        {data && (
-          <div>
-            <h1 className="text-xl font-bold text-dts-primary dark:text-white">Resumen ejecutivo</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Ejercicio {data.year} · Acumulado a fecha de hoy</p>
-          </div>
-        )}
-        <Link to="/dashboard" className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-dts-primary hover:bg-gray-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10">
-          Panel Financiero
-        </Link>
-      </header>
       {summary.isPending && <p role="status" className="text-sm text-gray-600 dark:text-gray-300">Cargando indicadores…</p>}
       {summary.isError && (
         <div role="alert" className="rounded-2xl border border-gray-200 p-4 text-sm dark:border-white/10">

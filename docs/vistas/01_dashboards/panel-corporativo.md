@@ -1,6 +1,6 @@
 # Panel Corporativo de PULSE
 
-El Panel Corporativo está en `/corporate`. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio. El menú lateral abre el Corporativo y el enlace de la cabecera vuelve al Financiero.
+El Panel Corporativo está en `/corporate` y se abre desde el menú lateral. Su encabezado muestra el ejercicio de los datos. Durante la transición convive con el Panel Financiero, que conserva `/dashboard` como pantalla de inicio.
 
 Las tarjetas conservan la forma y la sombra de PULSE. Su superficie azulada tiene transparencia, un desenfoque suave y un borde visible en ambos temas. Todas tienen la misma altura, ajustada a la tarjeta con más contenido. Rentabilidad por familia ocupa dos columnas de la cuadrícula cuando hay espacio y una en móvil. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
