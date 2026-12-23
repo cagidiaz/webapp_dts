@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, UseGuards, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, UseGuards, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { getBudgetSegments } from './budget-segments';
@@ -6,6 +6,7 @@ import { SalesService } from './sales.service';
 import { BudgetGeneratorService } from './budget-generator.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ProductMarginService } from '../sales-documents/product-margin.service';
 
 @ApiTags('sales')
 @ApiBearerAuth()
@@ -15,7 +16,8 @@ export class SalesController {
   constructor(
     private readonly salesService: SalesService,
     private readonly budgetGeneratorService: BudgetGeneratorService,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly productMarginService: ProductMarginService,
   ) {}
 
   private async getSalespersonCode(req: any, queryCode?: string, force: boolean = true) {
@@ -39,6 +41,88 @@ export class SalesController {
   @ApiOperation({ summary: 'Get aggregated sales budgets by year' })
   async getSalesBudgets(@Query('year') year?: number) {
     return this.salesService.getSalesBudgets(year ? Number(year) : undefined);
+  }
+
+  @Get('corporate-summary')
+  async getCorporateSummary(@Req() req: { user?: { userId?: string } }) {
+    await this.requireCorporateAccess(req.user?.userId);
+    const now = new Date();
+    const year = now.getFullYear();
+    const [
+      { kpis }, overduePortfolio, averageMonthlyNetRevenue, monthlyRevenue, { totalSalesBudget },
+      weightedOffers, customerConcentration, offerConversion,
+    ] = await Promise.all([
+      this.salesService.getSalesBudgetPerformance({
+        year,
+        months: Array.from({ length: now.getMonth() + 1 }, (_, index) => index + 1),
+        limitToToday: true,
+        take: 1,
+      }),
+      this.salesService.getOverduePortfolio(),
+      this.salesService.getAverageMonthlyNetRevenue(),
+      this.salesService.getMonthToDateNetRevenue(),
+      this.salesService.getSalesBudgets(year),
+      this.salesService.getWeightedOffers90Days(),
+      this.salesService.getCustomerConcentration(),
+      this.salesService.getOfferConversion(),
+    ]);
+    const portfolioAmount = kpis.carteraVentas + kpis.enviadosFacturar;
+    return {
+      year,
+      netRevenue: kpis.ventas,
+      budgetToDate: kpis.objetivo,
+      budgetRevenue: kpis.ventasSinCuentas,
+      budgetVariance: kpis.desviacionEur,
+      annualBudgetProgress: {
+        target: totalSalesBudget,
+        achievedRatio: totalSalesBudget > 0 ? kpis.ventasSinCuentas / totalSalesBudget : null,
+        remaining: totalSalesBudget > 0 ? Math.max(0, totalSalesBudget - kpis.ventasSinCuentas) : null,
+      },
+      portfolioToShip: kpis.carteraVentas,
+      shippedNotInvoiced: kpis.enviadosFacturar,
+      overduePortfolio,
+      monthlyRevenue,
+      weightedOffers,
+      customerConcentration,
+      offerConversion,
+      portfolioCoverage: {
+        amount: portfolioAmount,
+        averageMonthlyNetRevenue,
+        months: averageMonthlyNetRevenue !== null && averageMonthlyNetRevenue > 0
+          ? portfolioAmount / averageMonthlyNetRevenue
+          : null,
+      },
+    };
+  }
+
+  @Get('corporate-product-margin')
+  async getCorporateProductMargin(@Req() req: { user?: { userId?: string } }) {
+    await this.requireCorporateAccess(req.user?.userId);
+    return this.productMarginService.getYearToDateSummary(new Date());
+  }
+
+  private async requireCorporateAccess(userId?: string) {
+    if (!userId) throw new UnauthorizedException('Sesión no válida');
+
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { is_active: true, role_id: true, roles: { select: { name: true } } },
+    });
+    if (!profile?.is_active || !profile.role_id ||
+        !['ADMIN', 'DIRECCION'].includes(profile.roles?.name?.toUpperCase() ?? '')) {
+      throw new ForbiddenException('Sin acceso al Panel Corporativo');
+    }
+
+    const permission = await this.prisma.role_modules.findFirst({
+      where: {
+        role_id: profile.role_id,
+        can_view: true,
+        module: { route_path: '/corporate', is_active: true },
+      },
+      select: { module_id: true },
+    });
+    if (!permission) throw new ForbiddenException('Sin acceso al Panel Corporativo');
+
   }
 
   @Get('budget-segments')

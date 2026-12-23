@@ -287,6 +287,7 @@ export const UsersPage: React.FC = () => {
   const groupedModules = useMemo(() => {
     const parents = allModules.filter(m => 
       m.route_path === '/dashboard' || 
+      m.route_path === '/corporate' ||
       m.route_path === '/finance' || 
       m.route_path === '/sales' || 
       m.route_path === '/purchases' ||
@@ -383,6 +384,10 @@ export const UsersPage: React.FC = () => {
                   {groupedModules.map((group) => {
                     if (!group.parent) return null;
                     const isParentChecked = !!rolePermissions[group.parent.id];
+                    const isCorporateRestricted = group.parent.route_path === '/corporate' &&
+                      !['ADMIN', 'DIRECCION'].includes(
+                        roles.find(role => role.id === selectedPermissionRoleId)?.name?.toUpperCase() ?? ''
+                      );
                     return (
                       <div key={group.parent.id} className="bg-gray-50/50 dark:bg-dts-primary-dark/10 rounded-2xl p-4 border border-gray-100 dark:border-white/5 space-y-4 shadow-sm">
                         {/* Parent Row */}
@@ -395,12 +400,16 @@ export const UsersPage: React.FC = () => {
                             <span className="text-[10px] font-mono text-gray-400">
                               Ruta Base: {group.parent.route_path}
                             </span>
+                            {isCorporateRestricted && (
+                              <span className="text-xs text-gray-500">Disponible para Administración y Dirección</span>
+                            )}
                           </div>
                           <div>
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
-                                checked={isParentChecked}
+                                checked={!isCorporateRestricted && isParentChecked}
+                                disabled={isCorporateRestricted}
                                 onChange={(e) => {
                                   const updated: Record<string, boolean> = {
                                     ...rolePermissions,

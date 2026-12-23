@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MainLayout } from './components/shared';
 import { DashboardPage } from './pages/dashboard';
+import { CorporateDashboardPage } from './pages/dashboard/CorporateDashboardPage';
 import { LoginPage } from './pages/login';
 import { UsersPage } from './pages/users';
 import { 
@@ -152,6 +153,9 @@ const App: React.FC<{ onStartupReady?: () => void }> = ({ onStartupReady }) => {
             <Route path="/" element={<MainLayout />}>
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="corporate" element={
+                <RoleGuard allowedRoles={['ADMIN', 'DIRECCION']}><CorporateDashboardPage /></RoleGuard>
+              } />
               <Route path="help/manuals" element={<ManualsPage />} />
 
               {/* Modulo Finanzas: ADMIN y DIRECCION */}

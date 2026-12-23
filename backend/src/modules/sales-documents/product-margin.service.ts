@@ -101,12 +101,37 @@ export class ProductMarginService {
     return this.queryDashboard(filters, year, month, page);
   }
 
-  private async queryDashboard(filters: ProductMarginFilters, year: number, month: number, page: number) {
+  async getYearToDateSummary(now: Date) {
+    const [year, month, day] = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(now).split('-').map(Number);
+    const tomorrow = new Date(Date.UTC(year, month - 1, day + 1));
+    const previousLastDay = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
+    const previousPeriod = {
+      start: new Date(Date.UTC(year - 1, 0, 1)),
+      end: new Date(Date.UTC(year - 1, month - 1, Math.min(day, previousLastDay) + 1)),
+    };
+    const { summary } = await this.queryDashboard({}, year, 0, 1, tomorrow, previousPeriod);
+    return summary;
+  }
+
+  private async queryDashboard(
+    filters: ProductMarginFilters,
+    year: number,
+    month: number,
+    page: number,
+    summaryEnd?: Date,
+    previousPeriod?: { start: Date; end: Date },
+  ) {
     const start = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
-    const end = month ? new Date(Date.UTC(year, month, 1)) : new Date(Date.UTC(year + 1, 0, 1));
+    const end = summaryEnd ?? (month ? new Date(Date.UTC(year, month, 1)) : new Date(Date.UTC(year + 1, 0, 1)));
+    const period = Prisma.sql`d.posting_date >= ${start.toISOString().slice(0, 10)}::date
+      AND d.posting_date < ${end.toISOString().slice(0, 10)}::date`;
     const conditions = [
-      Prisma.sql`d.posting_date >= ${start.toISOString().slice(0, 10)}::date`,
-      Prisma.sql`d.posting_date < ${end.toISOString().slice(0, 10)}::date`,
+      previousPeriod ? Prisma.sql`((${period}) OR (
+        d.posting_date >= ${previousPeriod.start.toISOString().slice(0, 10)}::date
+        AND d.posting_date < ${previousPeriod.end.toISOString().slice(0, 10)}::date
+      ))` : period,
       Prisma.sql`lower(l.type) = 'item'`,
       Prisma.sql`l.product_no IS NOT NULL AND l.product_no <> ''`,
       Prisma.sql`upper(d.document_no) NOT LIKE 'PFV%' AND upper(d.document_no) NOT LIKE 'PFC%'
@@ -203,6 +228,9 @@ export class ProductMarginService {
           (quantity IS NOT NULL AND quantity <> 0 AND "netAmount" IS NOT NULL
             AND "costAmount" IS NOT NULL) AS included
         FROM source
+      ), current_lines AS (
+        SELECT * FROM lines
+        ${previousPeriod ? Prisma.sql`WHERE "postingDate" >= ${start.toISOString().slice(0, 10)}::date` : Prisma.empty}
       ), summary AS (
         SELECT count(*)::int AS "totalLines", count(*) FILTER (WHERE included)::int AS "includedLines",
           count(*) FILTER (WHERE sales IS NULL)::int AS "missingSales",
@@ -213,9 +241,49 @@ export class ProductMarginService {
           sum(sales) FILTER (WHERE included) AS sales, sum(cost) FILTER (WHERE included) AS cost,
           sum(profit) FILTER (WHERE included) AS profit,
           100 * sum(profit) FILTER (WHERE included) / nullif(sum(sales) FILTER (WHERE included), 0) AS "marginPct"
-        FROM lines
+        FROM current_lines
         HAVING ${page === 1}
-      ), zero_documents AS (
+      ) ${summaryEnd ? Prisma.sql`
+      , family_lines AS (
+        SELECT "familyCode", "categoryCode", "categoryName", sales, cost, profit
+        FROM current_lines
+        WHERE included AND "familyCode" IN ('DTSTEMP', 'DTSPRES', 'DTSFLOW', 'DTSOTROS')
+      ), family_summary AS (
+        SELECT "familyCode" AS code, sum(sales) AS sales, sum(cost) AS cost, sum(profit) AS profit,
+               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+        FROM family_lines
+        GROUP BY "familyCode"
+      ), previous_family_sales AS (
+        SELECT "familyCode" AS code, sum(sales) AS sales
+        FROM lines
+        WHERE included AND "postingDate" < ${start.toISOString().slice(0, 10)}::date
+        GROUP BY "familyCode"
+      ), subfamily_summary AS (
+        SELECT "familyCode" AS "familyCode", "categoryCode" AS code,
+               CASE WHEN "categoryCode" = '' THEN 'Sin subfamilia'
+                    ELSE coalesce(min(nullif("categoryName", '')), "categoryCode")
+               END AS name,
+               sum(sales) AS sales, sum(cost) AS cost, sum(profit) AS profit,
+               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+        FROM family_lines
+        GROUP BY "familyCode", "categoryCode"
+      )
+      SELECT jsonb_build_object(
+        'summary', to_jsonb(summary) || jsonb_build_object(
+          'families', coalesce((
+            SELECT jsonb_agg(to_jsonb(f) || jsonb_build_object(
+              'growthPct', CASE WHEN p.sales > 0 THEN 100 * (f.sales - p.sales) / p.sales END
+            ) ORDER BY f.code)
+            FROM family_summary f LEFT JOIN previous_family_sales p USING (code)
+          ), '[]'::jsonb),
+          'subfamilies', coalesce((
+            SELECT jsonb_agg(s ORDER BY s."familyCode", s.profit DESC, s.code) FROM subfamily_summary s
+          ), '[]'::jsonb)
+        )
+      ) AS dashboard
+      FROM summary
+      ` : Prisma.sql`
+      , zero_documents AS (
         SELECT "documentNo", "postingDate", "documentType", "customerName", "externalReference",
           sum(cost) AS cost,
           jsonb_agg(jsonb_build_object(
@@ -270,6 +338,7 @@ export class ProductMarginService {
         ) available_years), '[]'::jsonb),
         'pageSize', ${pageSize}::int
       ) AS dashboard
+      `}
     `);
     return result.dashboard;
   }

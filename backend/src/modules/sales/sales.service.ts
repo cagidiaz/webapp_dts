@@ -1069,6 +1069,177 @@ export class SalesService {
     };
   }
 
+  async getCustomerConcentration() {
+    const [result] = await this.prisma.$queryRaw<{
+      topFiveShare: number | null;
+      topFiveAmount: number;
+      customersWithPositiveRevenue: number;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), customer_revenue AS (
+        SELECT nullif(btrim(d.customer_no), '') AS customer_code,
+               sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                        ELSE d.total_amount_excl_vat END) AS net_revenue
+        FROM public.sales_documents d
+        CROSS JOIN today
+        WHERE d.posting_date BETWEEN date_trunc('year', today.cutoff::timestamp)::date AND today.cutoff
+          AND d.document_type IN ('Factura', 'Abono')
+        GROUP BY 1
+      ), top_five AS (
+        SELECT net_revenue
+        FROM customer_revenue
+        WHERE customer_code IS NOT NULL AND net_revenue > 0
+        ORDER BY net_revenue DESC, customer_code
+        LIMIT 5
+      ), totals AS (
+        SELECT sum(net_revenue) AS company_net,
+               count(*) FILTER (WHERE customer_code IS NOT NULL AND net_revenue > 0)::int AS positive_customers,
+               coalesce((SELECT sum(net_revenue) FROM top_five), 0) AS top_five_net
+        FROM customer_revenue
+      )
+      SELECT CASE WHEN company_net > 0 THEN (top_five_net / company_net)::float8 END AS "topFiveShare",
+             round(top_five_net, 2)::float8 AS "topFiveAmount",
+             positive_customers AS "customersWithPositiveRevenue"
+      FROM totals
+    `;
+    return result;
+  }
+
+  async getOfferConversion() {
+    const [result] = await this.prisma.$queryRaw<{
+      won: number;
+      lost: number;
+      rate: number | null;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), outcomes AS (
+        SELECT lower(btrim(f.estado_oferta)) AS state
+        FROM public.sales_quotes q
+        JOIN public.crm_offer_followups f USING (document_no)
+        CROSS JOIN today
+        WHERE q.document_date BETWEEN date_trunc('year', today.cutoff::timestamp)::date AND today.cutoff
+      ), totals AS (
+        SELECT count(*) FILTER (WHERE state = 'ganada')::int AS won,
+               count(*) FILTER (WHERE state = 'perdida')::int AS lost
+        FROM outcomes
+      )
+      SELECT won, lost, won::float8 / nullif(won + lost, 0) AS rate
+      FROM totals
+    `;
+    return result;
+  }
+
+  async getWeightedOffers90Days() {
+    const [result] = await this.prisma.$queryRaw<{
+      offers: number;
+      totalAmount: number;
+      weightedAmount: number;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      )
+      SELECT count(*)::int AS offers,
+             coalesce(round(sum(q.amount), 2), 0)::float8 AS "totalAmount",
+             coalesce(round(sum(q.amount * f.probabilidad_exito / 100), 2), 0)::float8 AS "weightedAmount"
+      FROM public.crm_offer_followups f
+      JOIN public.sales_quotes q USING (document_no)
+      CROSS JOIN today
+      WHERE f.cierreprev_date BETWEEN today.cutoff AND today.cutoff + 90
+        AND lower(btrim(f.estado_oferta)) IN ('preliminar', 'presentada', 'enviada', 'evaluación', 'negociación', 'aprobación')
+        AND f.probabilidad_exito > 0 AND f.probabilidad_exito < 100
+        AND f.confirmacion_date IS NULL
+        AND NOT q.pedido_confirmado
+        AND NOT q.cerrado
+        AND q.amount > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM public.sales_documents d
+          WHERE d.document_type = 'Factura'
+            AND nullif(btrim(d.quote_no), '') = btrim(q.document_no)
+        )
+    `;
+    return result;
+  }
+
+  async getMonthToDateNetRevenue() {
+    const [result] = await this.prisma.$queryRaw<{
+      current: number | null;
+      previous: number | null;
+    }[]>`
+      WITH today AS (
+        SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
+      ), periods AS (
+        SELECT 'current' AS period, cutoff FROM today
+        UNION ALL
+        SELECT 'previous', (cutoff - interval '1 year')::date FROM today
+      ), totals AS (
+        SELECT p.period,
+               sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                        ELSE d.total_amount_excl_vat END)::float8 AS net
+        FROM periods p
+        LEFT JOIN public.sales_documents d
+          ON d.posting_date >= date_trunc('month', p.cutoff::timestamp)::date
+         AND d.posting_date <= p.cutoff
+         AND d.document_type IN ('Factura', 'Abono')
+        GROUP BY p.period
+      )
+      SELECT max(net) FILTER (WHERE period = 'current') AS current,
+             max(net) FILTER (WHERE period = 'previous') AS previous
+      FROM totals
+    `;
+    return result;
+  }
+
+  async getAverageMonthlyNetRevenue() {
+    const [result] = await this.prisma.$queryRaw<{ average: number | null }[]>`
+      WITH period AS (
+        SELECT date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS end_date
+      )
+      SELECT CASE
+               WHEN count(DISTINCT date_trunc('month', d.posting_date::timestamp))
+                    FILTER (WHERE d.total_amount_excl_vat IS NOT NULL) = 3
+               THEN (sum(CASE WHEN d.document_type = 'Abono' THEN -abs(d.total_amount_excl_vat)
+                              ELSE d.total_amount_excl_vat END) / 3)::float8
+             END AS average
+      FROM public.sales_documents d
+      CROSS JOIN period
+      WHERE d.posting_date >= period.end_date - interval '3 months'
+        AND d.posting_date < period.end_date
+        AND d.document_type IN ('Factura', 'Abono')
+    `;
+    return result.average;
+  }
+
+  async getOverduePortfolio() {
+    const [portfolio] = await this.prisma.$queryRaw<{
+      orders: number;
+      lines: number;
+      amount: number;
+      linesWithoutValidDate: number;
+      linesWithoutAmount: number;
+    }[]>`
+      WITH pending AS (
+        SELECT document_number,
+               shipment_date >= DATE '2000-01-01'
+                 AND shipment_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS overdue,
+               shipment_date IS NULL OR shipment_date < DATE '2000-01-01' AS invalid_date,
+               CASE WHEN quantity > 0 THEN line_amount * outstanding_quantity / quantity END AS amount
+        FROM public.sales_orders
+        WHERE is_active = true
+          AND type = 'Item'
+          AND outstanding_quantity > 0
+      )
+      SELECT count(DISTINCT document_number) FILTER (WHERE overdue)::int AS orders,
+             count(*) FILTER (WHERE overdue)::int AS lines,
+             coalesce(round(sum(amount) FILTER (WHERE overdue), 2), 0)::float8 AS amount,
+             count(*) FILTER (WHERE invalid_date)::int AS "linesWithoutValidDate",
+             count(*) FILTER (WHERE overdue AND amount IS NULL)::int AS "linesWithoutAmount"
+      FROM pending
+    `;
+    return portfolio;
+  }
+
   async getSalesBudgetEvolution(filters: {
     year: number;
     salespersonCode?: string;
