@@ -157,7 +157,7 @@ export function CorporateDashboardPage() {
         </div>
       )}
       {data && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid auto-rows-fr items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard title="Facturación neta" icon={Euro} value={formatCurrency(data.netRevenue)} help={{
               description: 'Mide la facturación registrada desde el inicio del ejercicio. Incluye cuentas contables y facturas de anticipo, sin IVA.',
               formulas: ['Facturación neta = facturas ordinarias + facturas de anticipo − abonos y devoluciones'],
