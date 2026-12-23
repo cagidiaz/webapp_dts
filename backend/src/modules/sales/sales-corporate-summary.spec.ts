@@ -26,7 +26,7 @@ describe('Panel Corporativo', () => {
       orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0,
     });
     const getAverageMonthlyNetRevenue = jest.fn().mockResolvedValue(400);
-    const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350 });
+    const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350, budget: 500 });
     const getSalesBudgets = jest.fn().mockResolvedValue({ totalSalesBudget: 1200 });
     const getWeightedOffers90Days = jest.fn().mockResolvedValue({ offers: 2, totalAmount: 600, weightedAmount: 225 });
     const getCustomerConcentration = jest.fn().mockResolvedValue({
@@ -64,7 +64,7 @@ describe('Panel Corporativo', () => {
       annualBudgetProgress: { target: 1200, achievedRatio: 950 / 1200, remaining: 250 },
       overduePortfolio: { orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0 },
       portfolioCoverage: { amount: 500, averageMonthlyNetRevenue: 400, months: 1.25 },
-      monthlyRevenue: { current: 320, previous: 350 },
+      monthlyRevenue: { current: 320, previous: 350, budget: 500 },
       weightedOffers: { offers: 2, totalAmount: 600, weightedAmount: 225 },
       customerConcentration: { topFiveShare: 0.4, topFiveAmount: 420, customersWithPositiveRevenue: 12 },
       offerConversion: { won: 3, lost: 2, rate: 0.6 },

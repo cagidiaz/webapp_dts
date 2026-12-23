@@ -21,7 +21,7 @@ type CorporateSummary = {
   annualBudgetProgress: { target: number; achievedRatio: number | null; remaining: number | null };
   portfolioToShip: number;
   shippedNotInvoiced: number;
-  monthlyRevenue: { current: number | null; previous: number | null };
+  monthlyRevenue: { current: number | null; previous: number | null; budget: number | null };
   weightedOffers: { offers: number; totalAmount: number; weightedAmount: number };
   offerConversion: { won: number; lost: number; rate: number | null };
   customerConcentration: { topFiveShare: number | null; topFiveAmount: number; customersWithPositiveRevenue: number };
@@ -56,6 +56,7 @@ type CardProps = {
   icon: LucideIcon;
   value: string;
   help: { description: string; formulas: string[]; source: string };
+  compact?: boolean;
   details: { label: string; value: ReactNode; tone?: 'positive' | 'negative' | 'neutral' }[];
 };
 
@@ -85,7 +86,7 @@ function InvalidShipmentDateCount({ lines }: { lines: number }) {
   );
 }
 
-function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
+function SummaryCard({ title, icon: Icon, value, details, help, compact }: CardProps) {
   return (
     <section className="min-w-0 rounded-2xl border border-slate-400/65 bg-[#f5f9fe]/50 p-4 shadow-sm backdrop-blur-[6px] dark:border-white/30 dark:bg-[#20384b]/55">
       <div className="flex items-center gap-2">
@@ -102,7 +103,9 @@ function SummaryCard({ title, icon: Icon, value, details, help }: CardProps) {
         />
       </div>
       <p className="mt-2.5 break-words text-[23px]/7 font-bold tabular-nums text-dts-primary dark:text-white">{value}</p>
-      <dl className="mt-3 space-y-2 border-t border-gray-100 pt-2.5 text-[13px]/5 dark:border-white/10">
+      <dl className={`border-t border-gray-100 dark:border-white/10 ${compact
+        ? 'mt-2 space-y-0.5 pt-1.5 text-[13px]/4'
+        : 'mt-3 space-y-2 pt-2.5 text-[13px]/5'}`}>
         {details.map(detail => (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={detail.label}>
             <dt className="text-gray-600 dark:text-gray-300">{detail.label}</dt>
@@ -190,22 +193,24 @@ export function CorporateDashboardPage() {
               { label: 'Facturación + cuentas', value: formatCurrency(data.netRevenue) },
             ]} />
             {monthlyRevenue && (
-              <SummaryCard title="Facturación del mes" icon={TrendingUp}
+              <SummaryCard compact title="Facturación mes MTD" icon={TrendingUp}
                 value={monthlyRevenue.current === null ? 'Sin datos' : formatCurrency(monthlyRevenue.current)}
                 help={{
-                  description: 'Mide la facturación desde el primer día del mes hasta hoy, en hora peninsular, según la fecha de registro. Compara con el mismo periodo del año anterior y usa el último día de ese mes si el día de corte no existe.',
+                  description: 'MTD indica la facturación desde el primer día del mes hasta hoy, en hora peninsular, según la fecha de registro. Compara con el mismo periodo del año anterior y usa el último día de ese mes si el día de corte no existe.',
                   formulas: [
                     'Facturación neta del mes = facturas sin IVA − abonos sin IVA',
+                    'Presupuesto del mes = suma de los objetivos comerciales del mes completo, sin prorratear.',
                     'Variación en euros = facturación neta del mes − facturación neta del mismo periodo del año anterior',
                     'Variación porcentual = variación en euros ÷ facturación neta del mismo periodo del año anterior × 100',
                     'La variación porcentual requiere una base anterior positiva.',
                   ],
-                  source: 'Business Central · Facturas y abonos registrados',
+                  source: 'Business Central · Facturas y abonos registrados. PULSE · Presupuesto comercial',
                 }}
                 details={[
+                  { label: 'Presupuesto mes', value: monthlyRevenue.budget == null ? '—' : formatCurrency(monthlyRevenue.budget) },
                   { label: 'Año anterior', value: monthlyRevenue.previous === null ? '—' : formatCurrency(monthlyRevenue.previous) },
                   {
-                    label: 'Variación interanual',
+                    label: 'Variación',
                     value: monthlyVariation,
                     tone: monthlyDifference === null || monthlyDifference === 0
                       ? 'neutral'

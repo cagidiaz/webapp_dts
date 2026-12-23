@@ -1166,6 +1166,7 @@ export class SalesService {
     const [result] = await this.prisma.$queryRaw<{
       current: number | null;
       previous: number | null;
+      budget: number | null;
     }[]>`
       WITH today AS (
         SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS cutoff
@@ -1185,7 +1186,12 @@ export class SalesService {
         GROUP BY p.period
       )
       SELECT max(net) FILTER (WHERE period = 'current') AS current,
-             max(net) FILTER (WHERE period = 'previous') AS previous
+             max(net) FILTER (WHERE period = 'previous') AS previous,
+             (SELECT sum(b.monthly_budget)::float8
+              FROM public.sales_budgets b CROSS JOIN today t
+              WHERE b.budget_date >= date_trunc('month', t.cutoff::timestamp)::date
+                AND b.budget_date < (date_trunc('month', t.cutoff::timestamp) + interval '1 month')::date
+             ) AS budget
       FROM totals
     `;
     return result;
