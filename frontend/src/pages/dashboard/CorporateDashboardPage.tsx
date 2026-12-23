@@ -54,10 +54,20 @@ const months = new Intl.NumberFormat('es-ES', { style: 'unit', unit: 'month', un
 type CardProps = {
   title: string;
   icon: LucideIcon;
-  value: string;
+  value: ReactNode;
   help: { description: string; formulas: string[]; source: string };
   details: { label: string; value: ReactNode }[];
 };
+
+function CoverageMonths({ value }: { value: number | null }) {
+  if (value === null) return <>Sin base de cálculo</>;
+  const color = value < 2
+    ? 'text-red-700 dark:text-red-400'
+    : value <= 3
+      ? 'text-yellow-700 dark:text-yellow-300'
+      : 'text-green-700 dark:text-green-400';
+  return <span className={color}>{months.format(value)}</span>;
+}
 
 function InvalidShipmentDateCount({ lines }: { lines: number }) {
   const tooltipId = useId();
@@ -282,14 +292,15 @@ export function CorporateDashboardPage() {
                 ]} />
             )}
             {coverage && (
-              <SummaryCard title="Cobertura de cartera" icon={Gauge}
-                value={coverage.months === null ? 'Sin base de cálculo' : months.format(coverage.months)}
+              <SummaryCard title="Cobertura de backlog" icon={Gauge}
+                value={<CoverageMonths value={coverage.months} />}
                 help={{
-                  description: 'Estima a cuántos meses de facturación equivale la cartera actual, tras compensar anticipos. Usa los últimos tres meses naturales completos en hora peninsular y sus documentos registrados por fecha contable. Es una referencia de volumen. Las fechas reales de facturación dependen de cada pedido.',
+                  description: 'El backlog es la cartera pendiente de facturar tras compensar anticipos. La cobertura indica a cuántos meses de facturación equivale. Usa los últimos tres meses naturales completos en hora peninsular y sus documentos registrados por fecha contable. Es una referencia de volumen. Las fechas reales de facturación dependen de cada pedido.',
                   formulas: [
                     'Media mensual = (facturas sin IVA − abonos sin IVA de los tres meses completos) ÷ 3',
                     'Cobertura en meses = cartera actual ÷ facturación neta mensual media',
                     'La cobertura requiere registros de los tres meses y una media positiva.',
+                    'Rojo por debajo de 2 meses, amarillo de 2 a 3 meses inclusive y verde por encima de 3 meses.',
                   ],
                   source: 'Business Central · Pedidos activos, facturas, anticipos y abonos registrados',
                 }}
