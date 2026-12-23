@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, Euro, Flag, Gauge, Package, Percent, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 import { formatCurrency } from '../../api/formatters';
@@ -14,6 +14,7 @@ type CorporateSummary = {
   budgetToDate: number;
   budgetRevenue: number;
   budgetVariance: number;
+  annualBudgetProgress: { target: number; achievedRatio: number | null; remaining: number | null };
   portfolioToShip: number;
   shippedNotInvoiced: number;
   monthlyRevenue: { current: number | null; previous: number | null };
@@ -118,6 +119,7 @@ export function CorporateDashboardPage() {
   const status = (summary.error as { response?: { status?: number } } | null)?.response?.status;
   const data = summary.isError ? undefined : summary.data;
   const hasBudget = !!data && data.budgetToDate > 0;
+  const annualProgress = data?.annualBudgetProgress;
   const margin = productMargin.isError ? null : productMargin.data;
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
@@ -204,6 +206,23 @@ export function CorporateDashboardPage() {
                 { label: 'Cumplimiento', value: percent.format(data.budgetRevenue / data.budgetToDate) },
                 { label: 'Desviación', value: signedCurrency.format(data.budgetVariance) },
               ] : []} />
+            {annualProgress && (
+              <SummaryCard title="Avance anual" icon={Flag}
+                value={annualProgress.achievedRatio === null ? 'Sin objetivo cargado' : percent.format(annualProgress.achievedRatio)}
+                help={{
+                  description: 'Mide qué parte del objetivo comercial de todo el ejercicio ya se ha alcanzado. Usa las mismas ventas acumuladas sin cuentas contables que Presupuesto acumulado. El porcentaje puede superar el 100 % cuando se rebasa el objetivo.',
+                  formulas: [
+                    'Objetivo anual = suma de los presupuestos comerciales de todo el ejercicio',
+                    'Avance anual = ventas acumuladas sin cuentas contables ÷ objetivo anual × 100',
+                    'Importe pendiente = objetivo anual − ventas acumuladas, con un mínimo de 0 €',
+                  ],
+                  source: 'PULSE · Presupuesto comercial del ejercicio y documentos de venta de Business Central',
+                }}
+                details={[
+                  { label: 'Objetivo del ejercicio', value: annualProgress.target > 0 ? formatCurrency(annualProgress.target) : '—' },
+                  { label: 'Importe pendiente', value: annualProgress.remaining === null ? '—' : formatCurrency(annualProgress.remaining) },
+                ]} />
+            )}
             <SummaryCard title="Cartera actual" icon={Package}
               value={formatCurrency(data.portfolioToShip + data.shippedNotInvoiced)}
               help={{

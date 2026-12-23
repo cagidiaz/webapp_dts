@@ -27,33 +27,50 @@ describe('Panel Corporativo', () => {
     });
     const getAverageMonthlyNetRevenue = jest.fn().mockResolvedValue(400);
     const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350 });
+    const getSalesBudgets = jest.fn().mockResolvedValue({ totalSalesBudget: 1200 });
     const controller = new SalesController(
-      { getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue } as unknown as SalesService,
+      {
+        getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
+      } as unknown as SalesService,
       {} as BudgetGeneratorService,
       prisma as unknown as PrismaService,
       { getYearToDateSummary } as unknown as ProductMarginService,
     );
     return {
       controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
     };
   }
 
   it.each(['ADMIN', 'DIRECCION'])('devuelve los agregados para %s con permiso', async role => {
-    const { controller, findPermission, getSalesBudgetPerformance } = setup(role);
+    const { controller, findPermission, getSalesBudgetPerformance, getSalesBudgets } = setup(role);
     const result = await controller.getCorporateSummary({ user: { userId: 'user-1' } });
 
     expect(findPermission).toHaveBeenCalledWith(expect.objectContaining({
       where: { role_id: 'role-1', can_view: true, module: { route_path: '/corporate', is_active: true } },
     }));
     expect(getSalesBudgetPerformance).toHaveBeenCalledWith(expect.objectContaining({ limitToToday: true }));
+    expect(getSalesBudgets).toHaveBeenCalledWith(result.year);
     expect(result).toEqual({
       year: expect.any(Number), netRevenue: 1050, budgetToDate: 1000, budgetRevenue: 950,
       budgetVariance: -50, portfolioToShip: 325, shippedNotInvoiced: 175,
+      annualBudgetProgress: { target: 1200, achievedRatio: 950 / 1200, remaining: 250 },
       overduePortfolio: { orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0 },
       portfolioCoverage: { amount: 500, averageMonthlyNetRevenue: 400, months: 1.25 },
       monthlyRevenue: { current: 320, previous: 350 },
     });
+  });
+
+  it.each([
+    { target: 0, achievedRatio: null, remaining: null },
+    { target: -1, achievedRatio: null, remaining: null },
+    { target: 950, achievedRatio: 1, remaining: 0 },
+    { target: 500, achievedRatio: 1.9, remaining: 0 },
+  ])('calcula el avance con objetivo $target', async expected => {
+    const { controller, getSalesBudgets } = setup();
+    getSalesBudgets.mockResolvedValue({ totalSalesBudget: expected.target });
+    const result = await controller.getCorporateSummary({ user: { userId: 'user-1' } });
+    expect(result.annualBudgetProgress).toEqual(expected);
   });
 
   it.each([null, 0, -50])('omite la cobertura con una media no utilizable de %s', async average => {
@@ -70,7 +87,7 @@ describe('Panel Corporativo', () => {
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
     const {
       controller, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
+      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
     } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
@@ -79,6 +96,7 @@ describe('Panel Corporativo', () => {
     expect(getOverduePortfolio).not.toHaveBeenCalled();
     expect(getAverageMonthlyNetRevenue).not.toHaveBeenCalled();
     expect(getMonthToDateNetRevenue).not.toHaveBeenCalled();
+    expect(getSalesBudgets).not.toHaveBeenCalled();
   });
 
   it('reutiliza el cálculo de margen para un perfil corporativo autorizado', async () => {
