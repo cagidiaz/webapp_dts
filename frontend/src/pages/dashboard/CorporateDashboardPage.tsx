@@ -6,7 +6,9 @@ import { formatCurrency, formatPercent } from '../../api/formatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
-import { CorporateFamilyProfitability, type CorporateFamilyMargin } from './components/CorporateFamilyProfitability';
+import {
+  CorporateFamilyProfitability, type CorporateFamilyMargin, type CorporateSubfamilyMargin,
+} from './components/CorporateFamilyProfitability';
 
 type CorporateSummary = {
   year: number;
@@ -41,6 +43,7 @@ type CorporateProductMargin = {
   sales: number | null;
   cost: number | null;
   families: CorporateFamilyMargin[];
+  subfamilies: CorporateSubfamilyMargin[];
 };
 
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
@@ -272,7 +275,9 @@ export function CorporateDashboardPage() {
                 { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : percent.format(margin.marginPct / 100) },
                 { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
-            {margin?.families && <CorporateFamilyProfitability margins={margin.families} />}
+            {margin?.families && (
+              <CorporateFamilyProfitability margins={margin.families} subfamilies={margin.subfamilies ?? []} year={data.year} />
+            )}
             {overdue && (
               <SummaryCard title="Cartera vencida" icon={CalendarClock}
                 value={`${count.format(overdue.orders)} ${overdue.orders === 1 ? 'pedido' : 'pedidos'}`}

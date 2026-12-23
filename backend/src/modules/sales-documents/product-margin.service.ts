@@ -222,16 +222,31 @@ export class ProductMarginService {
         FROM lines
         HAVING ${page === 1}
       ) ${summaryEnd ? Prisma.sql`
-      , family_summary AS (
-        SELECT "familyCode" AS code, sum(profit) AS profit,
-               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+      , family_lines AS (
+        SELECT "familyCode", "categoryCode", "categoryName", sales, cost, profit
         FROM lines
         WHERE included AND "familyCode" IN ('DTSTEMP', 'DTSPRES', 'DTSFLOW', 'DTSOTROS')
+      ), family_summary AS (
+        SELECT "familyCode" AS code, sum(sales) AS sales, sum(cost) AS cost, sum(profit) AS profit,
+               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+        FROM family_lines
         GROUP BY "familyCode"
+      ), subfamily_summary AS (
+        SELECT "familyCode" AS "familyCode", "categoryCode" AS code,
+               CASE WHEN "categoryCode" = '' THEN 'Sin subfamilia'
+                    ELSE coalesce(min(nullif("categoryName", '')), "categoryCode")
+               END AS name,
+               sum(sales) AS sales, sum(cost) AS cost, sum(profit) AS profit,
+               100 * sum(profit) / nullif(sum(sales), 0) AS "marginPct"
+        FROM family_lines
+        GROUP BY "familyCode", "categoryCode"
       )
       SELECT jsonb_build_object(
         'summary', to_jsonb(summary) || jsonb_build_object(
-          'families', coalesce((SELECT jsonb_agg(f ORDER BY f.code) FROM family_summary f), '[]'::jsonb)
+          'families', coalesce((SELECT jsonb_agg(f ORDER BY f.code) FROM family_summary f), '[]'::jsonb),
+          'subfamilies', coalesce((
+            SELECT jsonb_agg(s ORDER BY s."familyCode", s.profit DESC, s.code) FROM subfamily_summary s
+          ), '[]'::jsonb)
         )
       ) AS dashboard
       FROM summary

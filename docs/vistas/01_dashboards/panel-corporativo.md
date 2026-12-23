@@ -29,6 +29,8 @@ Los importes usan las reglas del servicio de rendimiento comercial de PULSE con 
 | Margen bruto de productos | Margen en euros = ventas netas de producto − coste real en moneda local. Margen porcentual = margen ÷ ventas netas de producto × 100. Reutiliza el cálculo de Margen de productos, sobre los movimientos de valor de las líneas registradas en el ejercicio hasta hoy. Incluye abonos y costes de líneas de cantidad distinta de cero con venta a cero. Excluye anticipos y líneas de cuentas contables. Se muestra como provisional hasta validar los ajustes de coste. |
 | Rentabilidad por familia | Bloque con barras de margen en euros y porcentaje sobre las ventas netas de cada familia. Usa las mismas líneas y fechas que Margen de productos. Muestra las cuatro familias de primer nivel de PULSE, Temperatura (`DTSTEMP`), Presión (`DTSPRES`), Caudal (`DTSFLOW`) y Resto de instrumentación (`DTSOTROS`). Las barras comparten escala y los márgenes negativos se dibujan a la izquierda del cero. Si faltan ventas o coste válidos para calcular una familia, se muestra un guion. El desglose de las seis divisiones estratégicas queda pendiente de validar la clasificación. |
 
+Al pulsar Rentabilidad por familia se abre **Rentabilidad por subfamilia**. La ventana agrupa las subfamilias de catálogo por familia principal e incluye ventas netas, coste real, margen en euros y margen porcentual. Los totales de familia usan las mismas líneas que las barras. El porcentaje del total se calcula sobre las ventas netas de la familia. Las líneas con familia conocida y subfamilia sin código se agrupan como **Sin subfamilia**. El icono de información abre la ayuda del gráfico.
+
 La cartera es la posición operativa actual tras anticipos. Las fotografías del cierre diario conservan importes antes de compensar anticipos. Esta entrega utiliza las lecturas del servicio existente y funciona aunque aún no haya fotografías diarias.
 
 ## Validación de puesta en marcha
@@ -37,6 +39,7 @@ La cartera es la posición operativa actual tras anticipos. Las fotografías del
 2. Entrar con ADMIN o DIRECCION y comprobar que el Financiero sigue como inicio y que la vista Corporativo aparece en el menú.
 3. Contrastar las tarjetas con los indicadores del servicio de ventas y abrir sus ayudas. Comparar el margen con Margen de productos para el mismo periodo.
    En Rentabilidad por familia, contrastar el margen en euros y el porcentaje con el primer nivel de familias de Margen de productos para el mismo corte.
+   Abrir el detalle de Rentabilidad por familia y comprobar que la suma de las subfamilias coincide con cada total. Probar también el cierre con Escape y el acceso independiente al icono de ayuda.
    En Cobertura de cartera, comprobar que el importe coincide con Cartera actual y que la media excluye el mes en curso. Sin una base positiva para los tres meses, la tarjeta informa del estado en lugar de mostrar un cociente.
    En Ofertas ponderadas, contrastar el recuento y los importes con el seguimiento del CRM y comprobar que la cifra no se suma a la cartera.
    En Conversión de ofertas, verificar el año de emisión y contrastar el porcentaje con los recuentos de ganadas y perdidas.
