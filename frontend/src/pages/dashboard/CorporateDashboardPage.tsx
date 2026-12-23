@@ -239,7 +239,7 @@ export function CorporateDashboardPage() {
               ]} />
             <SummaryCard title="Margen de productos" icon={Percent}
               value={productMargin.isPending ? 'Calculando…' : productMargin.isError ? 'No disponible'
-                : margin?.profit == null ? 'Sin datos' : formatCurrency(margin.profit)}
+                : margin?.marginPct == null ? 'Sin datos' : formatPercent(margin.marginPct / 100)}
               help={{
                 description: 'Mide la rentabilidad acumulada de las líneas de producto con venta y coste disponibles. Incluye los abonos y el coste de las líneas con cantidad distinta de cero y venta a cero. Excluye anticipos y líneas de cuentas contables. Es provisional hasta validar los ajustes de coste de Business Central.',
                 formulas: [
@@ -249,7 +249,7 @@ export function CorporateDashboardPage() {
                 source: 'Business Central · Movimientos de valor enlazados con facturas y abonos de productos',
               }}
               details={[
-                { label: 'Margen sobre ventas de producto', value: margin?.marginPct == null ? '—' : formatPercent(margin.marginPct / 100) },
+                { label: 'Margen en euros', value: margin?.profit == null ? '—' : formatCurrency(margin.profit) },
                 { label: 'Estado', value: margin?.profit == null ? '—' : 'Provisional' },
               ]} />
             {margin?.families && (
