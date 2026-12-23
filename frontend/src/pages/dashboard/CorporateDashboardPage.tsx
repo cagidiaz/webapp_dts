@@ -171,7 +171,7 @@ export function CorporateDashboardPage() {
   const concentration = data?.customerConcentration;
   const monthlyRevenue = data?.monthlyRevenue;
   return (
-    <div className="corporate-dashboard mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       {summary.isPending && <p role="status" className="text-sm text-gray-600 dark:text-gray-300">Cargando indicadores…</p>}
       {summary.isError && (
         <div role="alert" className="rounded-2xl border border-gray-200 p-4 text-sm dark:border-white/10">

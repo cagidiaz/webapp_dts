@@ -27,7 +27,7 @@ function ClassicSetup() {
     catch { setMessage('No se pudo vincular: comprueba el código, su caducidad y los permisos de tu cuenta.'); }
     finally { setBusy(false); }
   }
-  return <main className="min-h-screen bg-gray-50 dark:bg-[#071318] text-gray-800 dark:text-gray-100 p-5 text-xs"><div className="max-w-xl mx-auto space-y-5">
+  return <main className="min-h-screen pulse-background text-gray-800 dark:text-gray-100 p-5 text-xs"><div className="max-w-xl mx-auto space-y-5">
     <h1 className="text-base font-semibold">Outlook Classic · Equipos vinculados</h1>
     <p>El componente abre el correo exacto en el buzón de Outlook configurado en este usuario de Windows.</p>
     {message && <p role="status" className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-3">{message}</p>}

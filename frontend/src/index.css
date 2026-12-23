@@ -76,6 +76,47 @@ body {
   color: var(--color-text-primary-dark);
 }
 
+/* Fondos de PULSE. La superficie de tablas y formularios se define en cada vista. */
+.pulse-background {
+  background:
+    radial-gradient(ellipse 52% 540px at 94% 8%, rgb(0 176 185 / 20%), transparent 85%),
+    radial-gradient(ellipse 55% 580px at 4% 29%, rgb(65 127 182 / 18%), transparent 82%),
+    radial-gradient(ellipse 48% 650px at 28% 87%, rgb(51 196 204 / 15%), transparent 90%),
+    linear-gradient(132deg, #dce8f2, #f8fbfd 42%, #d7e5f1 76%, #e8f4f6);
+}
+
+.dark .pulse-background {
+  background:
+    radial-gradient(ellipse 52% 540px at 94% 8%, rgb(0 176 185 / 21%), transparent 85%),
+    radial-gradient(ellipse 55% 580px at 4% 29%, rgb(62 125 178 / 19%), transparent 82%),
+    radial-gradient(ellipse 48% 650px at 28% 87%, rgb(51 196 204 / 13%), transparent 90%),
+    linear-gradient(132deg, #062c3b, #001c25 42%, #0b2b40 76%, #032e35);
+}
+
+.pulse-topbar {
+  background: rgb(248 252 255 / 73%);
+  border-color: rgb(255 255 255 / 78%);
+  box-shadow: 0 1px 8px rgb(0 62 81 / 5%);
+  backdrop-filter: blur(16px);
+}
+
+.dark .pulse-topbar {
+  background: rgb(0 28 37 / 80%);
+  border-color: rgb(143 223 234 / 18%);
+  box-shadow: 0 1px 8px rgb(0 12 23 / 18%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pulse-topbar {
+    background: var(--color-surface-light);
+    backdrop-filter: none;
+  }
+
+  .dark .pulse-topbar {
+    background: var(--color-surface-dark);
+  }
+}
+
 /* Lighten gray and slate text colors in dark mode for better legibility */
 .dark {
   --color-gray-400: #cbd5e1; /* slate-300 */

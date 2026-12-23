@@ -40,7 +40,7 @@ export function OutlookAddinSession({ children }: { children: ReactNode }) {
     </div>
     {children}
   </>;
-  return <div className="min-h-screen bg-gray-50 dark:bg-[#071318] text-gray-800 dark:text-gray-100 p-4 text-xs">
+  return <div className="min-h-screen pulse-background text-gray-800 dark:text-gray-100 p-4 text-xs">
     <form onSubmit={login} className="space-y-3 max-w-sm mx-auto">
       <h1 className="text-sm font-semibold">Acceder a dTS CRM</h1>
       <p>Usa tu cuenta del CRM asociada a la cuenta de Outlook.</p>

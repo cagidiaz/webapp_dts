@@ -431,7 +431,7 @@ const OutlookAddinContent: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#071318] text-gray-800 dark:text-gray-100 font-sans p-3 sm:p-4 text-xs select-none">
+    <div className="min-h-screen pulse-background text-gray-800 dark:text-gray-100 font-sans p-3 sm:p-4 text-xs select-none">
       {/* Cabecera Corporativa dTS */}
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-200 dark:border-white/10">
         <div className="flex items-center gap-2">

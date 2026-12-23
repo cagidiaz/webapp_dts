@@ -37,19 +37,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors duration-300 font-sans">
-      {/* Background Radial Gradient */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Light Mode: White to soft blue radial */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#FFFFFF_0%,_#F0F4F8_60%,_#D7E2EA_100%)] dark:hidden"></div>
-        
-        {/* Dark Mode: Focused deep blue to surface dark radial */}
-        <div className="hidden dark:block absolute inset-0 bg-[radial-gradient(circle_at_center,_#003E51_0%,_#002A38_50%,_#001C25_100%)]"></div>
-        
-        {/* Subtle dTS Secondary accent glow (Radial) */}
-        <div className="absolute inset-0 opacity-10 dark:opacity-5 bg-[radial-gradient(circle_at_70%_30%,_var(--color-dts-secondary)_0%,_transparent_50%)]"></div>
-      </div>
-
+    <div className="pulse-background min-h-screen relative overflow-hidden flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors duration-300 font-sans">
       {/* Theme Toggle Button */}
       <div className="absolute top-4 right-4">
         <button

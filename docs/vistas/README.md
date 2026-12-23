@@ -12,11 +12,15 @@ Los documentos están organizados físicamente en **carpetas temáticas estructu
 
 La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE espera a que la pestaña esté visible y el navegador pueda dibujar el fondo. Si la carga tarda más que la animación, el logo queda visible hasta que la app monte su primera pantalla. Un punto luminoso guía el trazo del electro cuando cruza por delante de PULSE y su firma DTS INSTRUMENTS. El arranque usa el tema guardado o, en la primera visita, la preferencia del dispositivo. Con movimiento reducido se muestra el logo estático. Las páginas de Outlook conservan su propio arranque.
 
+### Fondos compartidos de PULSE
+
+El tema claro combina azul grisáceo, blanco y turquesa. El oscuro usa azul petróleo, azul profundo y luz turquesa. Ambos se definen en `frontend/src/index.css`. La clase `pulse-background` cubre el área de trabajo de MainLayout, el acceso y las vistas web de Outlook. Cada entorno conserva su selección de tema. La cabecera compartida usa `pulse-topbar` y se vuelve opaca cuando el sistema solicita reducir la transparencia. Las tablas, formularios, ventanas y el menú lateral conservan sus propias superficies.
+
 ### 1. 📊 Paneles de Control (`01_dashboards/`)
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
 | [**Inicio y Panel Comercial**](01_dashboards/dashboard.md) | `/dashboard` | `DashboardPage`, `SalesDashboard.tsx` | Acceso según rol, objetivos de ventas y agenda semanal. |
-| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Tema claro Corporate Liquid Glass. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, margen de productos en porcentaje y euros, cobertura de backlog por colores, cobertura estimada del presupuesto anual, rentabilidad por familia y agenda diaria. |
+| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Fondos compartidos en ambos temas. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, margen de productos en porcentaje y euros, cobertura de backlog por colores, cobertura estimada del presupuesto anual, rentabilidad por familia y agenda diaria. |
 
 ---
 

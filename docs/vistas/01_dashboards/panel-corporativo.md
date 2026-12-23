@@ -4,7 +4,7 @@ El Panel Corporativo está en `/corporate` y se abre desde el menú lateral. Su 
 
 La agenda diaria aparece después de los KPI. Su selector de comercial filtra solo las actividades y avisos. Los indicadores conservan el alcance corporativo.
 
-El tema claro usa Corporate Liquid Glass en `corporate-glass.css`. El fondo azul grisáceo con luz turquesa se extiende hasta los márgenes de la vista. La cabecera es translúcida. Los KPI, las gráficas y la agenda comparten una base blanca al 45 %, desenfoque de 16 px, reflejo superior, borde claro y sombra azul suave. Si el sistema solicita reducir la transparencia, las superficies son opacas. El tema oscuro conserva los estilos anteriores.
+Los dos temas usan el fondo y la cabecera translúcida comunes de PULSE en `index.css`. En el tema claro, `corporate-glass.css` define el acabado Corporate Liquid Glass. Los KPI, las gráficas y la agenda comparten una base blanca al 45 %, desenfoque de 16 px, reflejo superior, borde claro y sombra azul suave. Si el sistema solicita reducir la transparencia, las superficies son opacas. El tema oscuro mantiene el acabado de las tarjetas sobre el nuevo degradado azul petróleo con luz turquesa.
 
 Las tarjetas mantienen su tamaño y no cambian al pasar el puntero. Las filas de la cuadrícula tienen la misma altura. Rentabilidad por familia ocupa dos columnas cuando hay espacio y una en móvil. La matriz de crecimiento ocupa tres columnas y dos filas en escritorio, dos columnas en pantallas intermedias y una en móvil. Los títulos ocupan una línea y los indicadores usan tipografía y espacios compactos. El icono de información cambia de color al pasar el puntero y muestra un anillo al recibir el foco del teclado.
 
@@ -45,7 +45,7 @@ La cartera es la posición operativa actual tras anticipos. Las fotografías del
 
 1. Ejecutar la migración de permisos en el entorno de verificación.
 2. Entrar con ADMIN o DIRECCION y comprobar que se abre `/corporate` con una única entrada de inicio. Probar también `/dashboard#agenda-crm`, el filtro de comercial y el acceso independiente a Finanzas.
-3. Revisar la continuidad del fondo, la lectura de las cifras y los colores de cobertura en claro. Cambiar a oscuro y navegar a otra vista para verificar que conservan sus estilos. Contrastar las tarjetas con los indicadores del servicio de ventas y abrir sus ayudas. Comparar el margen con Margen de productos para el mismo periodo.
+3. Revisar la continuidad del fondo, la lectura de las cifras y los colores de cobertura en ambos temas. Navegar a otra vista y verificar que mantiene el fondo común y el contraste de los textos. Contrastar las tarjetas con los indicadores del servicio de ventas y abrir sus ayudas. Comparar el margen con Margen de productos para el mismo periodo.
    En Rentabilidad por familia, contrastar el margen en euros y el porcentaje con el primer nivel de familias de Margen de productos para el mismo corte.
    Abrir el detalle de Rentabilidad por familia y comprobar que la suma de las subfamilias coincide con cada total. Probar también el cierre con Escape y el acceso independiente al icono de ayuda.
    En la matriz, contrastar las ventas y el margen de cada burbuja con Rentabilidad por familia. Comprobar el crecimiento con el mismo tramo del año anterior y la línea de margen medio con la tarjeta Margen de productos.
