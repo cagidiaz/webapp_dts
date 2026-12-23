@@ -1,7 +1,7 @@
 import { ExecutiveDailyAgenda } from './components/ExecutiveDailyAgenda';
 import { useEffect, useId, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ChartNoAxesCombined, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartNoAxesCombined, ClipboardCheck, Euro, FileText, Flag, Gauge, Package, Percent, Target, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import apiClient from '../../api/apiClient';
 import { formatCurrency, formatPercent, signedCurrency } from './corporateFormatters';
 import { InfoPopover } from '../../components/ui/InfoPopover';
@@ -20,6 +20,7 @@ type CorporateSummary = {
   budgetToDate: number;
   budgetRevenue: number;
   budgetVariance: number;
+  budgetCoverage: { amount: number | null; ratio: number | null };
   annualBudgetProgress: { target: number; achievedRatio: number | null; remaining: number | null };
   portfolioToShip: number;
   shippedNotInvoiced: number;
@@ -69,6 +70,15 @@ function CoverageMonths({ value }: { value: number | null }) {
       ? 'text-yellow-700 dark:text-yellow-300'
       : 'text-green-700 dark:text-green-400';
   return <span className={color}>{months.format(value)}</span>;
+}
+
+function BudgetCoverageValue({ ratio }: { ratio: number }) {
+  const color = ratio < 0.4
+    ? 'text-red-700 dark:text-red-400'
+    : ratio <= 0.6
+      ? 'text-green-700 dark:text-green-400'
+      : 'text-blue-700 dark:text-blue-300';
+  return <span className={color}>{formatPercent(ratio)}</span>;
 }
 
 function InvalidShipmentDateCount({ lines }: { lines: number }) {
@@ -155,6 +165,7 @@ export function CorporateDashboardPage() {
   const margin = productMargin.isError ? null : productMargin.data;
   const overdue = data?.overduePortfolio;
   const coverage = data?.portfolioCoverage;
+  const budgetCoverage = data?.budgetCoverage;
   const weightedOffers = data?.weightedOffers;
   const conversion = data?.offerConversion;
   const concentration = data?.customerConcentration;
@@ -310,6 +321,27 @@ export function CorporateDashboardPage() {
                   { label: 'Cartera actual', value: formatCurrency(coverage.amount) },
                   { label: 'Facturación media mensual', value: coverage.averageMonthlyNetRevenue === null
                     ? 'Sin datos de los tres meses' : formatCurrency(coverage.averageMonthlyNetRevenue) },
+                ]} />
+            )}
+            {budgetCoverage && annualProgress && (
+              <SummaryCard title="Cobertura presupuesto" icon={ClipboardCheck}
+                value={budgetCoverage.ratio === null
+                  ? annualProgress.target > 0 ? 'Sin valoración' : 'Sin objetivo cargado'
+                  : <BudgetCoverageValue ratio={budgetCoverage.ratio} />}
+                help={{
+                  description: 'Estima qué parte del presupuesto anual cubren los artículos aún pendientes de envío. Se usan los pedidos activos y la fecha prevista de envío como aproximación a los pedidos firmes y su entrega. Se incluyen los vencidos del ejercicio.',
+                  formulas: [
+                    'Importe pendiente = importe neto de línea × cantidad pendiente de envío ÷ cantidad total',
+                    'Cobertura = suma de importes pendientes con envío este ejercicio ÷ presupuesto comercial anual × 100',
+                    'Se excluyen ofertas, cuentas contables, artículos enviados y líneas sin fecha o de otros ejercicios. No se descuentan anticipos ni se suma lo ya facturado.',
+                    'Rojo por debajo del 40 %, verde del 40 al 60 % inclusive y azul por encima del 60 %.',
+                    'Sin valoración indica que falta el importe o una cantidad válida en alguna línea incluida.',
+                  ],
+                  source: 'Business Central · Pedidos de venta activos. PULSE · Presupuesto comercial anual',
+                }}
+                details={[
+                  { label: 'Cartera estimada', value: budgetCoverage.amount === null ? '—' : formatCurrency(budgetCoverage.amount) },
+                  { label: 'Presupuesto anual', value: annualProgress.target > 0 ? formatCurrency(annualProgress.target) : '—' },
                 ]} />
             )}
             {weightedOffers && (

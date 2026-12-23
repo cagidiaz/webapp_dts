@@ -16,7 +16,7 @@ La app comienza a cargar al abrir la pestaña. La animación silenciosa de PULSE
 | Vista / Documento | Ruta WebApp | Componentes Clave | Propósito Principal |
 | :--- | :--- | :--- | :--- |
 | [**Inicio y Panel Comercial**](01_dashboards/dashboard.md) | `/dashboard` | `DashboardPage`, `SalesDashboard.tsx` | Acceso según rol, objetivos de ventas y agenda semanal. |
-| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Tema claro Corporate Liquid Glass. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, margen de productos en porcentaje y euros, cobertura de backlog por colores, rentabilidad por familia y agenda diaria. |
+| [**Panel Corporativo**](01_dashboards/panel-corporativo.md) | `/corporate` | `CorporateDashboardPage.tsx` | Inicio de ADMIN y DIRECCION con permiso. Tema claro Corporate Liquid Glass. Facturación de ítems YTD, facturación MTD con presupuesto mensual y año anterior, margen de productos en porcentaje y euros, cobertura de backlog por colores, cobertura estimada del presupuesto anual, rentabilidad por familia y agenda diaria. |
 
 ---
 

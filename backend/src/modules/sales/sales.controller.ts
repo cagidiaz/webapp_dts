@@ -49,7 +49,7 @@ export class SalesController {
     const now = new Date();
     const year = now.getFullYear();
     const [
-      { kpis }, overduePortfolio, averageMonthlyNetRevenue, monthlyRevenue, { totalSalesBudget },
+      { kpis }, { annualPending, ...overduePortfolio }, averageMonthlyNetRevenue, monthlyRevenue, { totalSalesBudget },
       weightedOffers, customerConcentration, offerConversion,
     ] = await Promise.all([
       this.salesService.getSalesBudgetPerformance({
@@ -58,7 +58,7 @@ export class SalesController {
         limitToToday: true,
         take: 1,
       }),
-      this.salesService.getOverduePortfolio(),
+      this.salesService.getPendingPortfolio(year),
       this.salesService.getAverageMonthlyNetRevenue(),
       this.salesService.getMonthToDateNetRevenue(),
       this.salesService.getSalesBudgets(year),
@@ -77,6 +77,10 @@ export class SalesController {
         target: totalSalesBudget,
         achievedRatio: totalSalesBudget > 0 ? kpis.ventasSinCuentas / totalSalesBudget : null,
         remaining: totalSalesBudget > 0 ? Math.max(0, totalSalesBudget - kpis.ventasSinCuentas) : null,
+      },
+      budgetCoverage: {
+        amount: annualPending,
+        ratio: totalSalesBudget > 0 && annualPending != null ? annualPending / totalSalesBudget : null,
       },
       portfolioToShip: kpis.carteraVentas,
       shippedNotInvoiced: kpis.enviadosFacturar,

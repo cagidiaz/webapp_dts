@@ -1217,16 +1217,18 @@ export class SalesService {
     return result.average;
   }
 
-  async getOverduePortfolio() {
+  async getPendingPortfolio(year: number) {
     const [portfolio] = await this.prisma.$queryRaw<{
       orders: number;
       lines: number;
       amount: number;
       linesWithoutValidDate: number;
       linesWithoutAmount: number;
+      annualPending: number | null;
     }[]>`
       WITH pending AS (
         SELECT document_number,
+               document_type = 'Order' AND extract(year FROM shipment_date) = ${year} AS in_year,
                shipment_date >= DATE '2000-01-01'
                  AND shipment_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date AS overdue,
                shipment_date IS NULL OR shipment_date < DATE '2000-01-01' AS invalid_date,
@@ -1240,7 +1242,10 @@ export class SalesService {
              count(*) FILTER (WHERE overdue)::int AS lines,
              coalesce(round(sum(amount) FILTER (WHERE overdue), 2), 0)::float8 AS amount,
              count(*) FILTER (WHERE invalid_date)::int AS "linesWithoutValidDate",
-             count(*) FILTER (WHERE overdue AND amount IS NULL)::int AS "linesWithoutAmount"
+             count(*) FILTER (WHERE overdue AND amount IS NULL)::int AS "linesWithoutAmount",
+             CASE WHEN count(*) FILTER (WHERE in_year AND amount IS NULL) = 0
+                  THEN coalesce(round(sum(amount) FILTER (WHERE in_year), 2), 0)::float8
+             END AS "annualPending"
       FROM pending
     `;
     return portfolio;

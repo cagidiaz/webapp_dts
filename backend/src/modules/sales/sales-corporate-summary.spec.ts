@@ -22,8 +22,8 @@ describe('Panel Corporativo', () => {
       rows: [{ customerName: 'Cliente ficticio' }],
     });
     const getYearToDateSummary = jest.fn().mockResolvedValue({ profit: 250, marginPct: 25 });
-    const getOverduePortfolio = jest.fn().mockResolvedValue({
-      orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0,
+    const getPendingPortfolio = jest.fn().mockResolvedValue({
+      annualPending: 480, orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0,
     });
     const getAverageMonthlyNetRevenue = jest.fn().mockResolvedValue(400);
     const getMonthToDateNetRevenue = jest.fn().mockResolvedValue({ current: 320, previous: 350, budget: 500 });
@@ -35,7 +35,7 @@ describe('Panel Corporativo', () => {
     const getOfferConversion = jest.fn().mockResolvedValue({ won: 3, lost: 2, rate: 0.6 });
     const controller = new SalesController(
       {
-        getSalesBudgetPerformance, getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
+        getSalesBudgetPerformance, getPendingPortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue,
         getSalesBudgets, getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
       } as unknown as SalesService,
       {} as BudgetGeneratorService,
@@ -44,13 +44,13 @@ describe('Panel Corporativo', () => {
     );
     return {
       controller, findPermission, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
+      getPendingPortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
       getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
     };
   }
 
   it.each(['ADMIN', 'DIRECCION'])('devuelve los agregados para %s con permiso', async role => {
-    const { controller, findPermission, getSalesBudgetPerformance, getSalesBudgets } = setup(role);
+    const { controller, findPermission, getSalesBudgetPerformance, getSalesBudgets, getPendingPortfolio } = setup(role);
     const result = await controller.getCorporateSummary({ user: { userId: 'user-1' } });
 
     expect(findPermission).toHaveBeenCalledWith(expect.objectContaining({
@@ -58,11 +58,13 @@ describe('Panel Corporativo', () => {
     }));
     expect(getSalesBudgetPerformance).toHaveBeenCalledWith(expect.objectContaining({ limitToToday: true }));
     expect(getSalesBudgets).toHaveBeenCalledWith(result.year);
+    expect(getPendingPortfolio).toHaveBeenCalledWith(result.year);
     expect(result).toEqual({
       year: expect.any(Number), netRevenue: 1050, budgetToDate: 1000, budgetRevenue: 950,
       budgetVariance: -50, portfolioToShip: 325, shippedNotInvoiced: 175,
       annualBudgetProgress: { target: 1200, achievedRatio: 950 / 1200, remaining: 250 },
       overduePortfolio: { orders: 2, lines: 3, amount: 125, linesWithoutValidDate: 1, linesWithoutAmount: 0 },
+      budgetCoverage: { amount: 480, ratio: 0.4 },
       portfolioCoverage: { amount: 500, averageMonthlyNetRevenue: 400, months: 1.25 },
       monthlyRevenue: { current: 320, previous: 350, budget: 500 },
       weightedOffers: { offers: 2, totalAmount: 600, weightedAmount: 225 },
@@ -81,6 +83,14 @@ describe('Panel Corporativo', () => {
     getSalesBudgets.mockResolvedValue({ totalSalesBudget: expected.target });
     const result = await controller.getCorporateSummary({ user: { userId: 'user-1' } });
     expect(result.annualBudgetProgress).toEqual(expected);
+    expect(result.budgetCoverage.ratio).toBe(expected.target > 0 ? 480 / expected.target : null);
+  });
+
+  it.each([null, 0, 720, 1500])('calcula la cobertura con pedidos pendientes por %s', async amount => {
+    const { controller, getPendingPortfolio } = setup();
+    getPendingPortfolio.mockResolvedValue({ annualPending: amount });
+    const result = await controller.getCorporateSummary({ user: { userId: 'user-1' } });
+    expect(result.budgetCoverage).toEqual({ amount, ratio: amount === null ? null : amount / 1200 });
   });
 
   it.each([null, 0, -50])('omite la cobertura con una media no utilizable de %s', async average => {
@@ -97,14 +107,14 @@ describe('Panel Corporativo', () => {
   ])('rechaza el acceso para %j', async ({ role, active, canView }) => {
     const {
       controller, getSalesBudgetPerformance, getYearToDateSummary,
-      getOverduePortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
+      getPendingPortfolio, getAverageMonthlyNetRevenue, getMonthToDateNetRevenue, getSalesBudgets,
       getWeightedOffers90Days, getCustomerConcentration, getOfferConversion,
     } = setup(role, active, canView);
     await expect(controller.getCorporateSummary({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.getCorporateProductMargin({ user: { userId: 'user-1' } })).rejects.toBeInstanceOf(ForbiddenException);
     expect(getSalesBudgetPerformance).not.toHaveBeenCalled();
     expect(getYearToDateSummary).not.toHaveBeenCalled();
-    expect(getOverduePortfolio).not.toHaveBeenCalled();
+    expect(getPendingPortfolio).not.toHaveBeenCalled();
     expect(getAverageMonthlyNetRevenue).not.toHaveBeenCalled();
     expect(getMonthToDateNetRevenue).not.toHaveBeenCalled();
     expect(getSalesBudgets).not.toHaveBeenCalled();
